@@ -1,13 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { carregarContexto, unidadesVisiveis } from "./conta.server";
 import type { Fonte } from "./types";
 
 export const listarFontes = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<Fonte[]> => {
+  .inputValidator((input?: { unidadeId?: string | null }) => input ?? {})
+  .handler(async ({ data: entrada, context }): Promise<Fonte[]> => {
+    const ctx = await carregarContexto(context.supabase, context.userId, "");
+    const ids = await unidadesVisiveis(context.supabase, ctx, entrada?.unidadeId ?? null);
+    if (ids.length === 0) return [];
     const { data, error } = await context.supabase
       .from("fontes")
       .select("id, nome, url, aba")
+      .in("unidade_id", ids)
       .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);
     return (data || []) as Fonte[];
@@ -15,7 +21,7 @@ export const listarFontes = createServerFn({ method: "GET" })
 
 export const adicionarFonte = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { nome: string; url: string; aba: string }) => input)
+  .inputValidator((input: { nome: string; url: string; aba: string; unidadeId?: string | null }) => input)
   .handler(async ({ data, context }): Promise<Fonte> => {
     const nome = (data.nome || "").trim();
     const url = (data.url || "").trim();
@@ -24,9 +30,12 @@ export const adicionarFonte = createServerFn({ method: "POST" })
     if (!/output=csv/i.test(url) && !/\.csv/i.test(url)) {
       throw new Error("O link não parece ser um CSV publicado (esperado algo com output=csv).");
     }
+    const ctx = await carregarContexto(context.supabase, context.userId, "");
+    const unidadeId = ctx.papel === "master" ? (data.unidadeId ?? ctx.unidade?.id) : ctx.unidade?.id;
+    if (!unidadeId) throw new Error("Selecione a unidade antes de cadastrar a planilha.");
     const { data: row, error } = await context.supabase
       .from("fontes")
-      .insert({ user_id: context.userId, nome, url, aba })
+      .insert({ user_id: context.userId, nome, url, aba, unidade_id: unidadeId })
       .select("id, nome, url, aba")
       .single();
     if (error) throw new Error(error.message);

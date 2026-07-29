@@ -18,6 +18,10 @@ import {
 } from "@/lib/dates";
 import { listarFontes, adicionarFonte, removerFonte } from "@/lib/fontes.functions";
 import { sincronizar } from "@/lib/sync.functions";
+import { meuContexto, registrarUnidade, listarUnidades } from "@/lib/conta.functions";
+import { PainelGoogle } from "@/components/PainelGoogle";
+import { PainelUnidades } from "@/components/PainelUnidades";
+import type { Contexto, Unidade } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -67,6 +71,15 @@ function Dashboard() {
   const fnAdd = useServerFn(adicionarFonte);
   const fnRem = useServerFn(removerFonte);
   const fnSync = useServerFn(sincronizar);
+  const fnContexto = useServerFn(meuContexto);
+  const fnRegistrar = useServerFn(registrarUnidade);
+  const fnUnidades = useServerFn(listarUnidades);
+
+  const [ctx, setCtx] = useState<Contexto | null>(null);
+  const [unidadesMaster, setUnidadesMaster] = useState<Unidade[]>([]);
+  const [unidadeSel, setUnidadeSel] = useState<string>("");
+  const [nomeNovaUnidade, setNomeNovaUnidade] = useState("");
+  const [erroUnidade, setErroUnidade] = useState("");
 
   const [fontes, setFontes] = useState<Fonte[]>([]);
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
@@ -131,14 +144,14 @@ function Dashboard() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const carregarFontes = useCallback(async () => {
-    const dados = await fnListar();
+    const dados = await fnListar({ data: { unidadeId: unidadeSel || null } });
     setFontes(dados);
-  }, [fnListar]);
+  }, [fnListar, unidadeSel]);
 
   const sincronizarAgora = useCallback(async () => {
     setCarregando(true);
     try {
-      const dados: SyncResposta = await fnSync();
+      const dados: SyncResposta = await fnSync({ data: { unidadeId: unidadeSel || null } });
       setAgendamentos(dados.agendamentos || []);
       setErros(dados.erros || []);
       setUltimaSync(new Date(dados.syncedAt).toLocaleTimeString("pt-BR"));
@@ -147,7 +160,7 @@ function Dashboard() {
     } finally {
       setCarregando(false);
     }
-  }, [fnSync]);
+  }, [fnSync, unidadeSel]);
 
   const atualizarTudo = useCallback(async () => {
     await carregarFontes();
@@ -160,12 +173,40 @@ function Dashboard() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [atualizarTudo, sincronizarAgora]);
 
+  const carregarContexto = useCallback(async () => {
+    const c = await fnContexto();
+    setCtx(c);
+    if (c.papel === "master") {
+      try {
+        setUnidadesMaster(await fnUnidades());
+      } catch {
+        setUnidadesMaster([]);
+      }
+    }
+  }, [fnContexto, fnUnidades]);
+
+  useEffect(() => {
+    void carregarContexto();
+  }, [carregarContexto]);
+
+  async function criarUnidade(e: React.FormEvent) {
+    e.preventDefault();
+    setErroUnidade("");
+    try {
+      await fnRegistrar({ data: { nome: nomeNovaUnidade } });
+      setNomeNovaUnidade("");
+      await carregarContexto();
+    } catch (err) {
+      setErroUnidade(err instanceof Error ? err.message : "Não foi possível enviar o cadastro.");
+    }
+  }
+
   async function adicionarUnidade(e: React.FormEvent) {
     e.preventDefault();
     setErroForm("");
     setSalvando(true);
     try {
-      await fnAdd({ data: { nome, url, aba } });
+      await fnAdd({ data: { nome, url, aba, unidadeId: unidadeSel || null } });
       setNome(""); setUrl(""); setAba("");
       await atualizarTudo();
     } catch (e) {
@@ -241,14 +282,78 @@ function Dashboard() {
       .slice(0, 30);
   }, [agendamentos]);
 
+  const semUnidade = ctx && ctx.papel !== "master" && !ctx.unidade;
+  const naoAprovada = ctx && ctx.papel !== "master" && ctx.unidade && ctx.unidade.status !== "aprovada";
+
+  if (semUnidade || naoAprovada) {
+    return (
+      <div className="login-tela">
+        <div className="login-card">
+          <div className="logo"><span className="bola" /> Painel de Agendamentos</div>
+          {semUnidade ? (
+            <>
+              <h1>Cadastrar unidade</h1>
+              <p>Informe o nome da sua unidade. O administrador precisa aprovar antes do acesso.</p>
+              <form onSubmit={criarUnidade}>
+                <div className="campo">
+                  <label>Nome da unidade</label>
+                  <input
+                    type="text"
+                    value={nomeNovaUnidade}
+                    onChange={(e) => setNomeNovaUnidade(e.target.value)}
+                    placeholder="Ex: Unidade Centro"
+                    autoFocus
+                  />
+                </div>
+                {erroUnidade && <div className="aviso erro">{erroUnidade}</div>}
+                <button type="submit" className="btn btn-primario" style={{ width: "100%", marginTop: 8 }}>
+                  Enviar cadastro
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <h1>{ctx?.unidade?.status === "recusada" ? "Cadastro recusado" : "Aguardando aprovação"}</h1>
+              <p>
+                {ctx?.unidade?.status === "recusada"
+                  ? `O cadastro da unidade ${ctx?.unidade?.nome} foi recusado. Fale com o administrador.`
+                  : `A unidade ${ctx?.unidade?.nome} está aguardando a liberação do administrador.`}
+              </p>
+              <button className="btn" onClick={() => carregarContexto()}>Verificar novamente</button>
+            </>
+          )}
+          <button className="btn btn-fantasma" style={{ width: "100%", marginTop: 10 }} onClick={sair}>Sair</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="container">
       <div className="topbar">
         <div>
           <div className="logo"><span className="bola" /> Painel de Agendamentos</div>
-          <div className="subtitulo">Clientes · Visitas programadas</div>
+          <div className="subtitulo">
+            {ctx?.papel === "master"
+              ? "Administração geral · todas as unidades"
+              : `${ctx?.unidade?.nome ?? "Sua unidade"} · Visitas programadas`}
+          </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          {ctx?.papel === "master" && (
+            <select
+              value={unidadeSel}
+              onChange={(e) => setUnidadeSel(e.target.value)}
+              style={{ maxWidth: 220 }}
+            >
+              <option value="">Todas as unidades</option>
+              {unidadesMaster
+                .filter((u) => u.status === "aprovada")
+                .map((u) => (
+                  <option key={u.id} value={u.id}>{u.nome}</option>
+                ))}
+            </select>
+          )}
           <span className="status-sync">
             {carregando ? "Atualizando..." : ultimaSync ? `Atualizado às ${ultimaSync}` : ""}
           </span>
@@ -466,7 +571,7 @@ function Dashboard() {
       </div>
 
       <div className="painel">
-        <h3>Unidades (fontes das planilhas)</h3>
+        <h3>Planilhas (fontes CSV)</h3>
         <form onSubmit={adicionarUnidade} className="form-linha">
           <div className="campo">
             <label>Nome da unidade</label>
@@ -506,6 +611,9 @@ function Dashboard() {
           )}
         </div>
       </div>
+
+      {ctx?.papel !== "master" && <PainelGoogle aoMudar={sincronizarAgora} />}
+      {ctx?.papel === "master" && <PainelUnidades aoMudar={carregarContexto} />}
     </div>
   );
 }

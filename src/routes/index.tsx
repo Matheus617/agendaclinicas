@@ -16,9 +16,11 @@ export const Route = createFileRoute("/")({
 
 function LoginPage() {
   const navigate = useNavigate();
+  const [aba, setAba] = useState<"entrar" | "criar">("entrar");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [verificando, setVerificando] = useState(true);
 
@@ -35,14 +37,42 @@ function LoginPage() {
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
     setErro("");
+    setAviso("");
     setCarregando(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
-    if (error) {
-      setErro("Email ou senha incorretos.");
-      setCarregando(false);
-      return;
+    if (aba === "criar") {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password: senha,
+        options: { emailRedirectTo: window.location.origin },
+      });
+      if (error) {
+        setErro(error.message);
+        setCarregando(false);
+        return;
+      }
+      if (!data.session) {
+        setAviso("Cadastro criado. Confirme o email enviado e depois faça login.");
+        setCarregando(false);
+        return;
+      }
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
+      if (error) {
+        setErro("Email ou senha incorretos.");
+        setCarregando(false);
+        return;
+      }
     }
     navigate({ to: "/dashboard", replace: true });
+  }
+
+  async function entrarComGoogle() {
+    setErro("");
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin },
+    });
+    if (error) setErro("Não foi possível iniciar o login com Google.");
   }
 
   if (verificando) return <div className="login-tela"><div className="subtitulo">Carregando...</div></div>;
@@ -51,8 +81,17 @@ function LoginPage() {
     <div className="login-tela">
       <div className="login-card">
         <div className="logo"><span className="bola" /> Painel de Agendamentos</div>
-        <h1>Entrar</h1>
-        <p>Acesso restrito. Faça login para continuar.</p>
+        <h1>{aba === "entrar" ? "Entrar" : "Criar acesso da unidade"}</h1>
+        <p>
+          {aba === "entrar"
+            ? "Cada unidade acessa apenas a própria agenda."
+            : "Crie o acesso da sua unidade. O administrador aprova antes da liberação."}
+        </p>
+
+        <div className="filtros" style={{ marginBottom: 12 }}>
+          <button type="button" className={`chip ${aba === "entrar" ? "ativo" : ""}`} onClick={() => setAba("entrar")}>Entrar</button>
+          <button type="button" className={`chip ${aba === "criar" ? "ativo" : ""}`} onClick={() => setAba("criar")}>Cadastrar unidade</button>
+        </div>
 
         <form onSubmit={entrar}>
           <div className="campo">
@@ -65,11 +104,16 @@ function LoginPage() {
           </div>
 
           {erro && <div className="aviso erro">{erro}</div>}
+          {aviso && <div className="aviso">{aviso}</div>}
 
           <button type="submit" className="btn btn-primario" style={{ width: "100%", marginTop: 8 }} disabled={carregando}>
-            {carregando ? "Entrando..." : "Entrar"}
+            {carregando ? "Aguarde..." : aba === "entrar" ? "Entrar" : "Criar acesso"}
           </button>
         </form>
+
+        <button type="button" className="btn" style={{ width: "100%", marginTop: 10 }} onClick={entrarComGoogle}>
+          Continuar com Google
+        </button>
       </div>
     </div>
   );
