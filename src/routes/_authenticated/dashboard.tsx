@@ -611,6 +611,9 @@ function Dashboard() {
           )}
         </div>
       </div>
+
+      {ctx?.papel !== "master" && <PainelGoogle aoMudar={sincronizarAgora} />}
+      {ctx?.papel === "master" && <PainelUnidades aoMudar={carregarContexto} />}
     </div>
   );
 }
