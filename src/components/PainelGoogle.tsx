@@ -27,6 +27,8 @@ export function PainelGoogle({ aoMudar }: { aoMudar: () => void }) {
   const [calendarios, setCalendarios] = useState<CalendarioGoogle[]>([]);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [linkNome, setLinkNome] = useState("");
+  const [link, setLink] = useState("");
 
   const carregar = useCallback(async () => {
     try {
@@ -90,17 +92,84 @@ export function PainelGoogle({ aoMudar }: { aoMudar: () => void }) {
   return (
     <div className="painel">
       <h3>Agenda Google</h3>
-      {!disponivel ? (
-        <div className="aviso vazio">
-          A integração com o Google Agenda ainda não foi liberada para este projeto.
+      {erro && <div className="aviso erro">{erro}</div>}
+
+      <p className="subtitulo" style={{ marginTop: 0 }}>
+        Cole o link da sua agenda Google. No Google Agenda: Configurações da agenda → Tornar
+        disponível ao público → copie o "Endereço público no formato iCal" (.ics) ou o endereço da
+        agenda (algo@group.calendar.google.com).
+      </p>
+
+      <form
+        className="form-linha"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const valor = link.trim();
+          if (!valor) return;
+          acao(() => fnSalvar({ data: { calendarId: valor, nome: linkNome.trim() || "Agenda Google" } }))
+            .then(() => {
+              setLink("");
+              setLinkNome("");
+            });
+        }}
+      >
+        <div className="campo">
+          <label>Nome da agenda</label>
+          <input
+            type="text"
+            value={linkNome}
+            onChange={(e) => setLinkNome(e.target.value)}
+            placeholder="Ex: Agenda da unidade"
+          />
         </div>
-      ) : (
-        <>
-          {erro && <div className="aviso erro">{erro}</div>}
+        <div className="campo">
+          <label>Link da agenda Google</label>
+          <input
+            type="text"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="https://calendar.google.com/calendar/ical/.../public/basic.ics"
+          />
+        </div>
+        <button type="submit" className="btn btn-primario" disabled={ocupado}>
+          {ocupado ? "Salvando..." : "Adicionar agenda"}
+        </button>
+      </form>
+
+      {agendas.length > 0 && (
+        <table className="tabela" style={{ marginTop: 12 }}>
+          <thead><tr><th>Agendas usadas no painel</th><th /></tr></thead>
+          <tbody>
+            {agendas.map((a) => (
+              <tr key={a.id}>
+                <td>
+                  {a.nome}
+                  <div className="url" style={{ fontSize: 12, opacity: 0.7, wordBreak: "break-all" }}>
+                    {a.calendar_id}
+                  </div>
+                </td>
+                <td style={{ textAlign: "right" }}>
+                  <button
+                    className="btn btn-fantasma"
+                    disabled={ocupado}
+                    onClick={() => acao(() => fnRemover({ data: { id: a.id } }))}
+                  >
+                    Remover
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {disponivel && (
+        <div style={{ marginTop: 18, borderTop: "1px solid rgba(255,255,255,.12)", paddingTop: 14 }}>
+          <h3 style={{ marginTop: 0 }}>Ou conectar a conta Google (agendas privadas)</h3>
           {!conectado ? (
             <>
               <p className="subtitulo" style={{ marginTop: 0 }}>
-                Conecte a conta Google da unidade para trazer os eventos da agenda direto para o painel.
+                Se a agenda não pode ficar pública, autorize o acesso com sua conta Google.
               </p>
               <button className="btn btn-primario" onClick={conectar} disabled={ocupado}>
                 {ocupado ? "Conectando..." : "Conectar conta Google"}
@@ -119,30 +188,8 @@ export function PainelGoogle({ aoMudar }: { aoMudar: () => void }) {
                 </button>
               </div>
 
-              {agendas.length > 0 && (
-                <table className="tabela">
-                  <thead><tr><th>Agenda usada no painel</th><th /></tr></thead>
-                  <tbody>
-                    {agendas.map((a) => (
-                      <tr key={a.id}>
-                        <td>{a.nome}</td>
-                        <td style={{ textAlign: "right" }}>
-                          <button
-                            className="btn btn-fantasma"
-                            disabled={ocupado}
-                            onClick={() => acao(() => fnRemover({ data: { id: a.id } }))}
-                          >
-                            Remover
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-
-              <div className="campo" style={{ marginTop: 12 }}>
-                <label>Adicionar agenda</label>
+              <div className="campo">
+                <label>Adicionar agenda da conta conectada</label>
                 <select
                   disabled={ocupado}
                   value=""
@@ -161,7 +208,7 @@ export function PainelGoogle({ aoMudar }: { aoMudar: () => void }) {
               </div>
             </>
           )}
-        </>
+        </div>
       )}
     </div>
   );
