@@ -110,14 +110,25 @@ export const salvarAgendaGoogle = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { calendarId: string; nome: string }) => input)
   .handler(async ({ data, context }) => {
+    const { ehLinkAgenda, normalizarLinkAgenda } = await import("./ics");
     const ctx = await carregarContexto(context.supabase, context.userId, "");
     if (!ctx.unidade) throw new Error("Sua conta ainda não está ligada a uma unidade.");
+
+    const valor = (data.calendarId || "").trim();
+    if (!valor) throw new Error("Informe o link ou o endereço da agenda Google.");
+    if (ehLinkAgenda(valor) && !normalizarLinkAgenda(valor)) {
+      throw new Error(
+        "Link inválido. Use o link .ics público ou o endereço da agenda (algo@group.calendar.google.com).",
+      );
+    }
+    const nome = (data.nome || "").trim() || "Agenda Google";
+
     const { error } = await context.supabase.from("google_agendas").upsert(
       {
         unidade_id: ctx.unidade.id,
         user_id: context.userId,
-        calendar_id: data.calendarId,
-        nome: data.nome,
+        calendar_id: valor,
+        nome,
       },
       { onConflict: "unidade_id,calendar_id" },
     );
