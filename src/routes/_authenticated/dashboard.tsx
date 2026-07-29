@@ -571,7 +571,7 @@ function Dashboard() {
       </div>
 
       <div className="painel">
-        <h3>Unidades (fontes das planilhas)</h3>
+        <h3>Planilhas (fontes CSV)</h3>
         <form onSubmit={adicionarUnidade} className="form-linha">
           <div className="campo">
             <label>Nome da unidade</label>
