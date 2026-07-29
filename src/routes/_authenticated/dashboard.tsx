@@ -282,14 +282,78 @@ function Dashboard() {
       .slice(0, 30);
   }, [agendamentos]);
 
+  const semUnidade = ctx && ctx.papel !== "master" && !ctx.unidade;
+  const naoAprovada = ctx && ctx.papel !== "master" && ctx.unidade && ctx.unidade.status !== "aprovada";
+
+  if (semUnidade || naoAprovada) {
+    return (
+      <div className="login-tela">
+        <div className="login-card">
+          <div className="logo"><span className="bola" /> Painel de Agendamentos</div>
+          {semUnidade ? (
+            <>
+              <h1>Cadastrar unidade</h1>
+              <p>Informe o nome da sua unidade. O administrador precisa aprovar antes do acesso.</p>
+              <form onSubmit={criarUnidade}>
+                <div className="campo">
+                  <label>Nome da unidade</label>
+                  <input
+                    type="text"
+                    value={nomeNovaUnidade}
+                    onChange={(e) => setNomeNovaUnidade(e.target.value)}
+                    placeholder="Ex: Unidade Centro"
+                    autoFocus
+                  />
+                </div>
+                {erroUnidade && <div className="aviso erro">{erroUnidade}</div>}
+                <button type="submit" className="btn btn-primario" style={{ width: "100%", marginTop: 8 }}>
+                  Enviar cadastro
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <h1>{ctx?.unidade?.status === "recusada" ? "Cadastro recusado" : "Aguardando aprovação"}</h1>
+              <p>
+                {ctx?.unidade?.status === "recusada"
+                  ? `O cadastro da unidade ${ctx?.unidade?.nome} foi recusado. Fale com o administrador.`
+                  : `A unidade ${ctx?.unidade?.nome} está aguardando a liberação do administrador.`}
+              </p>
+              <button className="btn" onClick={() => carregarContexto()}>Verificar novamente</button>
+            </>
+          )}
+          <button className="btn btn-fantasma" style={{ width: "100%", marginTop: 10 }} onClick={sair}>Sair</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="container">
       <div className="topbar">
         <div>
           <div className="logo"><span className="bola" /> Painel de Agendamentos</div>
-          <div className="subtitulo">Clientes · Visitas programadas</div>
+          <div className="subtitulo">
+            {ctx?.papel === "master"
+              ? "Administração geral · todas as unidades"
+              : `${ctx?.unidade?.nome ?? "Sua unidade"} · Visitas programadas`}
+          </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          {ctx?.papel === "master" && (
+            <select
+              value={unidadeSel}
+              onChange={(e) => setUnidadeSel(e.target.value)}
+              style={{ maxWidth: 220 }}
+            >
+              <option value="">Todas as unidades</option>
+              {unidadesMaster
+                .filter((u) => u.status === "aprovada")
+                .map((u) => (
+                  <option key={u.id} value={u.id}>{u.nome}</option>
+                ))}
+            </select>
+          )}
           <span className="status-sync">
             {carregando ? "Atualizando..." : ultimaSync ? `Atualizado às ${ultimaSync}` : ""}
           </span>
