@@ -1,4 +1,5 @@
 import { extrairAgendamentos } from "./csv";
+import { ehLinkAgenda, extrairAgendamentosDoIcs, normalizarLinkAgenda } from "./ics";
 import { buscarAgendamentosDoCalendario, CONECTOR } from "./google.server";
 import { getConnectionKeyForUser } from "@/server/appUserConnections.server";
 import type { Agendamento } from "./types";
@@ -47,6 +48,26 @@ export async function agendamentosDoGoogle(
   const chaves = new Map<string, string | null>();
   for (const agenda of agendas) {
     try {
+      if (ehLinkAgenda(agenda.calendar_id)) {
+        const url = normalizarLinkAgenda(agenda.calendar_id);
+        if (!url) {
+          erros.push({ unidade: agenda.nome, erro: "O link da agenda Google não é válido." });
+          continue;
+        }
+        const resp = await fetch(url, { cache: "no-store" });
+        if (!resp.ok) {
+          erros.push({
+            unidade: agenda.nome,
+            erro:
+              resp.status === 404
+                ? "Agenda não encontrada. Confirme se ela está pública (Tornar disponível ao público)."
+                : `A agenda Google respondeu com status ${resp.status}.`,
+          });
+          continue;
+        }
+        agendamentos.push(...extrairAgendamentosDoIcs(await resp.text(), agenda.nome));
+        continue;
+      }
       if (!chaves.has(agenda.user_id)) {
         chaves.set(agenda.user_id, await getConnectionKeyForUser(agenda.user_id, CONECTOR));
       }
