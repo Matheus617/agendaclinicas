@@ -18,6 +18,10 @@ import {
 } from "@/lib/dates";
 import { listarFontes, adicionarFonte, removerFonte } from "@/lib/fontes.functions";
 import { sincronizar } from "@/lib/sync.functions";
+import { meuContexto, registrarUnidade, listarUnidades } from "@/lib/conta.functions";
+import { PainelGoogle } from "@/components/PainelGoogle";
+import { PainelUnidades } from "@/components/PainelUnidades";
+import type { Contexto, Unidade } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -67,6 +71,15 @@ function Dashboard() {
   const fnAdd = useServerFn(adicionarFonte);
   const fnRem = useServerFn(removerFonte);
   const fnSync = useServerFn(sincronizar);
+  const fnContexto = useServerFn(meuContexto);
+  const fnRegistrar = useServerFn(registrarUnidade);
+  const fnUnidades = useServerFn(listarUnidades);
+
+  const [ctx, setCtx] = useState<Contexto | null>(null);
+  const [unidadesMaster, setUnidadesMaster] = useState<Unidade[]>([]);
+  const [unidadeSel, setUnidadeSel] = useState<string>("");
+  const [nomeNovaUnidade, setNomeNovaUnidade] = useState("");
+  const [erroUnidade, setErroUnidade] = useState("");
 
   const [fontes, setFontes] = useState<Fonte[]>([]);
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
@@ -131,14 +144,14 @@ function Dashboard() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const carregarFontes = useCallback(async () => {
-    const dados = await fnListar();
+    const dados = await fnListar({ data: { unidadeId: unidadeSel || null } });
     setFontes(dados);
-  }, [fnListar]);
+  }, [fnListar, unidadeSel]);
 
   const sincronizarAgora = useCallback(async () => {
     setCarregando(true);
     try {
-      const dados: SyncResposta = await fnSync();
+      const dados: SyncResposta = await fnSync({ data: { unidadeId: unidadeSel || null } });
       setAgendamentos(dados.agendamentos || []);
       setErros(dados.erros || []);
       setUltimaSync(new Date(dados.syncedAt).toLocaleTimeString("pt-BR"));
@@ -147,7 +160,7 @@ function Dashboard() {
     } finally {
       setCarregando(false);
     }
-  }, [fnSync]);
+  }, [fnSync, unidadeSel]);
 
   const atualizarTudo = useCallback(async () => {
     await carregarFontes();
@@ -160,12 +173,40 @@ function Dashboard() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [atualizarTudo, sincronizarAgora]);
 
+  const carregarContexto = useCallback(async () => {
+    const c = await fnContexto();
+    setCtx(c);
+    if (c.papel === "master") {
+      try {
+        setUnidadesMaster(await fnUnidades());
+      } catch {
+        setUnidadesMaster([]);
+      }
+    }
+  }, [fnContexto, fnUnidades]);
+
+  useEffect(() => {
+    void carregarContexto();
+  }, [carregarContexto]);
+
+  async function criarUnidade(e: React.FormEvent) {
+    e.preventDefault();
+    setErroUnidade("");
+    try {
+      await fnRegistrar({ data: { nome: nomeNovaUnidade } });
+      setNomeNovaUnidade("");
+      await carregarContexto();
+    } catch (err) {
+      setErroUnidade(err instanceof Error ? err.message : "Não foi possível enviar o cadastro.");
+    }
+  }
+
   async function adicionarUnidade(e: React.FormEvent) {
     e.preventDefault();
     setErroForm("");
     setSalvando(true);
     try {
-      await fnAdd({ data: { nome, url, aba } });
+      await fnAdd({ data: { nome, url, aba, unidadeId: unidadeSel || null } });
       setNome(""); setUrl(""); setAba("");
       await atualizarTudo();
     } catch (e) {
