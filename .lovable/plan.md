@@ -1,60 +1,41 @@
 ## Objetivo
 
-Transformar o painel atual (um único usuário, planilhas CSV) em um sistema multi-unidade:
+Trocar a identidade atual (verde-limão sobre verde-escuro) por uma paleta clínica em teal, com tema claro como padrão e opção de tema escuro.
 
-- Cada unidade tem seu próprio cadastro e vê **apenas** sua agenda.
-- Um usuário **master** vê tudo e gerencia unidades.
-- Novas unidades se cadastram sozinhas e ficam **pendentes até aprovação** do master.
-- Login por **e-mail/senha e Google**.
-- Agendamentos podem vir do **Google Agenda de cada unidade** e/ou das **planilhas CSV** já existentes.
+## Paleta
 
-## Como vai funcionar (visão do usuário)
+| Papel | Claro | Escuro |
+|---|---|---|
+| Fundo | `#f7fbfb` | `#061417` |
+| Superfície / card | `#ffffff` e `#e2f1f0` | `#0b2a2f` |
+| Acento (primário) | `#0f8a86` | `#1fb6a6` |
+| Acento escuro / texto forte | `#0b4f56` | `#e6f6f3` |
+| Texto | `#0b2b2e` | `#e6f6f3` |
+| Texto fraco | `#5b7b7d` | `#8fb0ae` |
+| Borda | `#d3e6e4` | `#12383d` |
+| Erro | `#c0392b` | `#ff8080` |
 
-```text
-Visitante -> "Criar conta da unidade" (nome da unidade + e-mail/senha ou Google)
-          -> tela "Cadastro em análise"
-Master    -> lista de solicitações -> Aprovar / Recusar
-Unidade   -> painel só com seus dados
-             - aba Planilhas: cadastra links CSV (como hoje)
-             - aba Google Agenda: botão "Conectar Google Agenda", escolhe calendários
-Master    -> painel consolidado + seletor "Todas as unidades / Unidade X"
-```
+Regra: acento teal usado com moderação (números de KPI, barras do gráfico, botão primário, chips ativos); o resto em neutros frios claros para leitura clínica.
 
-## Etapas
+## O que muda
 
-**1. Base de dados e permissões**
-- Tabelas: `unidades` (nome, status pendente/aprovada/recusada), `perfis` (usuário → unidade), `user_roles` (papéis `master` / `unidade`, em tabela separada por segurança) e função `has_role`.
-- `fontes` passa a pertencer a uma unidade (`unidade_id`), migrando os registros atuais para uma unidade inicial.
-- Nova tabela para as agendas Google conectadas por unidade e a tabela de conexões criptografadas por usuário.
-- Regras de acesso: cada usuário só lê/escreve dados da sua unidade; master enxerga e gerencia tudo.
-- O primeiro usuário (você) recebe o papel master.
+1. **`src/styles.css`**
+   - Reescrever o bloco "Painel de Agendamentos": as variáveis `--bg`, `--card`, `--borda`, `--texto`, `--acento` etc. passam a ter valores claros no `:root` e valores escuros dentro de `.dark`.
+   - Ajustar sombras (mais suaves no claro), o gradiente radial do `body` (halo teal discreto) e os estados `hover`/`ativo` para contraste adequado em fundo claro.
+   - Alinhar também os tokens shadcn (`--background`, `--primary`, `--ring`, etc.) à mesma paleta, para que componentes shadcn combinem.
+   - Tipografia: manter a stack de sistema; apenas reforçar pesos e espaçamento onde o contraste muda.
 
-**2. Autenticação**
-- Tela de login ganha aba "Criar conta da unidade" e botão "Entrar com Google".
-- Ativação do provedor Google no backend no mesmo passo.
-- Após login: master → painel geral; unidade aprovada → painel da unidade; unidade pendente/recusada → tela de status.
+2. **Alternância de tema**
+   - Pequeno provedor de tema (classe `.dark` no `<html>`, preferência salva no `localStorage`, com fallback para a preferência do sistema).
+   - Botão de sol/lua na `topbar` do dashboard e na tela de login.
 
-**3. Área do master**
-- Página "Unidades": solicitações pendentes (aprovar/recusar), lista de unidades ativas, remover unidade/usuário.
-- Painel do master com filtro por unidade (ou consolidado).
+3. **Ajustes pontuais de componente**
+   - `src/routes/_authenticated/dashboard.tsx`, `src/routes/index.tsx`, `src/components/PainelGoogle.tsx`, `src/components/PainelUnidades.tsx`: revisar apenas casos de cor fixa/contraste (ex.: texto sobre botão de acento, pílulas de status), sem mexer em lógica.
 
-**4. Google Agenda por unidade**
-- Uso do conector de usuário do Google Calendar: cada unidade autoriza sua **própria** conta Google (nada é compartilhado entre unidades).
-- Tela para conectar/desconectar e escolher quais calendários entram no painel.
-- Os eventos viram agendamentos: título → nome, horário → data da visita, criação do evento → data de contato, descrição/convidados → telefone/idade quando disponíveis.
+## Fora de escopo
 
-**5. Unificação dos dados**
-- A sincronização passa a juntar CSV + Google Agenda, marcando a origem de cada registro.
-- KPIs, gráficos, tabela e exportação Excel continuam iguais, agora filtrados por unidade.
+Nenhuma mudança em sincronização, autenticação, banco ou regras de unidade — apenas apresentação.
 
 ## Detalhes técnicos
 
-- Papéis em `user_roles` + função `SECURITY DEFINER has_role` (evita recursão em RLS e escalada de privilégio).
-- Todas as tabelas novas com GRANTs explícitos e RLS por `unidade_id`.
-- Sincronização em `createServerFn` autenticado; leitura do Google via `callAsAppUser` com a chave de conexão do usuário guardada criptografada no servidor.
-- Rotas do master em subárvore protegida com verificação de papel no servidor (não só na UI).
-- Google Calendar exige a configuração de um cliente OAuth do conector — vou pedir essa aprovação durante a implementação.
-
-## Fora do escopo agora
-
-Edição de agendamentos dentro do painel (a agenda continua sendo a fonte de verdade) e convites por e-mail para membros extras da mesma unidade.
+Tailwind v4: tokens em `src/styles.css`, variante escura via `@custom-variant dark` já existente. Sem `tailwind.config.js`. Cores em oklch nos tokens shadcn; o bloco legado do painel pode manter hex.
