@@ -1,5 +1,6 @@
 import { callAsAppUser } from "@/integrations/lovable/appUserConnector";
 import type { Agendamento, CalendarioGoogle } from "./types";
+import { isoDataHora } from "./horas";
 
 export const GATEWAY_BASE_URL = "https://connector-gateway.lovable.dev";
 export const CONECTOR = "google_calendar";
@@ -82,13 +83,15 @@ export async function buscarAgendamentosDoCalendario(
   return (json.items || []).map((ev) => {
     const texto = `${ev.summary || ""} ${ev.description || ""}`;
     const presente = (ev.attendees || []).some((a) => a.responseStatus === "accepted");
+    const inicio = isoDataHora(ev.start?.dateTime || ev.start?.date);
     return {
       id: `g:${calendarId}:${ev.id}`,
       unidade,
       nome: ev.summary || "(sem título)",
       telefone: extrairTelefone(texto),
       idade: extrairIdade(texto),
-      data: soData(ev.start?.dateTime || ev.start?.date),
+      data: inicio.data,
+      hora: inicio.hora,
       dataContato: soData(ev.created),
       compareceu: presente ? "Sim" : "",
       status: ev.status === "cancelled" ? "Cancelado" : presente ? "Confirmado" : "",
