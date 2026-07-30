@@ -102,6 +102,36 @@ function extrairIdade(texto: string): string {
   return m ? m[1] : "";
 }
 
+const TITULOS_GENERICOS = new Set([
+  "busy",
+  "ocupado",
+  "ocupada",
+  "occupied",
+  "reservado",
+  "private",
+  "privado",
+  "sem título",
+  "(sem título)",
+]);
+
+/** Escolhe o título mais específico do evento; feeds só de "livre/ocupado" trazem "Busy". */
+export function tituloEvento(
+  resumo?: string | null,
+  descricao?: string | null,
+  local?: string | null,
+): string {
+  const limpo = (resumo || "").trim();
+  if (limpo && !TITULOS_GENERICOS.has(limpo.toLowerCase())) return limpo;
+
+  const alt = (descricao || "").trim().split(/\r?\n/).map((l) => l.trim()).find(Boolean);
+  if (alt) return alt.length > 80 ? `${alt.slice(0, 77)}...` : alt;
+
+  const localLimpo = (local || "").trim();
+  if (localLimpo) return localLimpo;
+
+  return limpo || "(sem título)";
+}
+
 export function extrairAgendamentosDoIcs(ics: string, unidade: string): Agendamento[] {
   const linhas = desdobrarLinhas(ics);
   const agendamentos: Agendamento[] = [];
@@ -116,13 +146,14 @@ export function extrairAgendamentosDoIcs(ics: string, unidade: string): Agendame
       if (atual) {
         const resumo = desescapar(atual.SUMMARY || "");
         const descricao = desescapar(atual.DESCRIPTION || "");
+        const local = desescapar(atual.LOCATION || "");
         const texto = `${resumo} ${descricao}`;
         const { data, hora } = icsDataHora(atual.DTSTART || "");
         if (data) {
           agendamentos.push({
             id: `ics:${unidade}:${atual.UID || `${data}-${resumo}`}`,
             unidade,
-            nome: resumo || "(sem título)",
+            nome: tituloEvento(resumo, descricao, local),
             telefone: extrairTelefone(texto),
             idade: extrairIdade(texto),
             data,
