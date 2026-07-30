@@ -1,4 +1,5 @@
 import type { Agendamento } from "./types";
+import { normalizarHora } from "./horas";
 
 export function parseCSV(texto: string): string[][] {
   const linhas: string[][] = [];
