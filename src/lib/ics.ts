@@ -1,4 +1,5 @@
 import type { Agendamento } from "./types";
+import { icsDataHora } from "./horas";
 
 /**
  * Converte um link de agenda Google (ICS público, link de incorporação
