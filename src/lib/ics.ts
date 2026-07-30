@@ -116,7 +116,7 @@ export function extrairAgendamentosDoIcs(ics: string, unidade: string): Agendame
         const resumo = desescapar(atual.SUMMARY || "");
         const descricao = desescapar(atual.DESCRIPTION || "");
         const texto = `${resumo} ${descricao}`;
-        const data = dataIso(atual.DTSTART || "");
+        const { data, hora } = icsDataHora(atual.DTSTART || "");
         if (data) {
           agendamentos.push({
             id: `ics:${unidade}:${atual.UID || `${data}-${resumo}`}`,
@@ -125,6 +125,7 @@ export function extrairAgendamentosDoIcs(ics: string, unidade: string): Agendame
             telefone: extrairTelefone(texto),
             idade: extrairIdade(texto),
             data,
+            hora,
             dataContato: dataIso(atual.CREATED || atual.DTSTAMP || ""),
             compareceu: "",
             status: (atual.STATUS || "") === "CANCELLED" ? "Cancelado" : "",
