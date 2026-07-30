@@ -17,6 +17,8 @@ import {
   type Modo,
 } from "@/lib/dates";
 import { listarFontes, adicionarFonte, removerFonte } from "@/lib/fontes.functions";
+import { salvarAgendaGoogle } from "@/lib/google.functions";
+import { ehLinkGoogleCalendar, normalizarLinkAgenda } from "@/lib/ics";
 import { sincronizar } from "@/lib/sync.functions";
 import { meuContexto, registrarUnidade, listarUnidades } from "@/lib/conta.functions";
 import { PainelGoogle } from "@/components/PainelGoogle";
@@ -70,6 +72,7 @@ function Dashboard() {
   const navigate = useNavigate();
   const fnListar = useServerFn(listarFontes);
   const fnAdd = useServerFn(adicionarFonte);
+  const fnAgenda = useServerFn(salvarAgendaGoogle);
   const fnRem = useServerFn(removerFonte);
   const fnSync = useServerFn(sincronizar);
   const fnContexto = useServerFn(meuContexto);
@@ -207,7 +210,18 @@ function Dashboard() {
     setErroForm("");
     setSalvando(true);
     try {
-      await fnAdd({ data: { nome, url, aba, unidadeId: unidadeSel || null } });
+      if (ehLinkGoogleCalendar(url)) {
+        if (!normalizarLinkAgenda(url)) {
+          throw new Error(
+            "Não consegui ler esse link do Google Agenda. Use o link público .ics ou o endereço algo@group.calendar.google.com.",
+          );
+        }
+        await fnAgenda({
+          data: { calendarId: url, nome: nome || "Agenda Google", unidadeId: unidadeSel || null },
+        });
+      } else {
+        await fnAdd({ data: { nome, url, aba, unidadeId: unidadeSel || null } });
+      }
       setNome(""); setUrl(""); setAba("");
       await atualizarTudo();
     } catch (e) {
@@ -614,7 +628,7 @@ function Dashboard() {
         </div>
       </div>
 
-      {ctx?.papel !== "master" && <PainelGoogle aoMudar={sincronizarAgora} />}
+      <PainelGoogle aoMudar={sincronizarAgora} />
       {ctx?.papel === "master" && <PainelUnidades aoMudar={carregarContexto} />}
     </div>
   );
