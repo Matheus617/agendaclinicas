@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { BotaoTema } from "@/components/BotaoTema";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -80,7 +81,12 @@ function LoginPage() {
   return (
     <div className="login-tela">
       <div className="login-card">
-        <div className="logo"><span className="bola" /> Painel de Agendamentos</div>
+        <div className="logo" style={{ justifyContent: "space-between" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span className="bola" /> Painel de Agendamentos
+          </span>
+          <BotaoTema />
+        </div>
         <h1>{aba === "entrar" ? "Entrar" : "Criar acesso da unidade"}</h1>
         <p>
           {aba === "entrar"

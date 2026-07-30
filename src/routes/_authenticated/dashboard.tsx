@@ -21,6 +21,7 @@ import { sincronizar } from "@/lib/sync.functions";
 import { meuContexto, registrarUnidade, listarUnidades } from "@/lib/conta.functions";
 import { PainelGoogle } from "@/components/PainelGoogle";
 import { PainelUnidades } from "@/components/PainelUnidades";
+import { BotaoTema } from "@/components/BotaoTema";
 import type { Contexto, Unidade } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -360,6 +361,7 @@ function Dashboard() {
           <button className="btn" onClick={sincronizarAgora} disabled={carregando}>
             {carregando ? "..." : "Atualizar"}
           </button>
+          <BotaoTema />
           <button className="btn btn-fantasma" onClick={sair}>Sair</button>
         </div>
       </div>
