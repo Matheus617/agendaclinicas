@@ -4,6 +4,27 @@ import type { Agendamento } from "./types";
  * Converte um link de agenda Google (ICS público, link de incorporação
  * ou o próprio ID da agenda) na URL .ics que pode ser lida pelo servidor.
  */
+function decodificarCid(cid: string): string | null {
+  try {
+    const base = cid.replace(/-/g, "+").replace(/_/g, "/");
+    const pad = base + "=".repeat((4 - (base.length % 4)) % 4);
+    const bin =
+      typeof atob === "function"
+        ? atob(pad)
+        : Buffer.from(pad, "base64").toString("binary");
+    const texto = decodeURIComponent(
+      Array.from(bin, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`).join(""),
+    ).trim();
+    return /^[^\s@]+@[^\s@]+$/.test(texto) ? texto : null;
+  } catch {
+    return null;
+  }
+}
+
+function icsDeId(id: string): string {
+  return `https://calendar.google.com/calendar/ical/${encodeURIComponent(id)}/public/basic.ics`;
+}
+
 export function normalizarLinkAgenda(valor: string): string | null {
   const bruto = (valor || "").trim();
   if (!bruto) return null;
@@ -13,9 +34,14 @@ export function normalizarLinkAgenda(valor: string): string | null {
     try {
       const url = new URL(bruto);
       const src = url.searchParams.get("src");
-      if (src) {
-        return `https://calendar.google.com/calendar/ical/${encodeURIComponent(src)}/public/basic.ics`;
+      if (src) return icsDeId(src);
+      const cid = url.searchParams.get("cid");
+      if (cid) {
+        const id = decodificarCid(cid);
+        if (id) return icsDeId(id);
       }
+      const emCaminho = url.pathname.match(/\/calendar\/(?:ical|embed)\/([^/]+)/i);
+      if (emCaminho) return icsDeId(decodeURIComponent(emCaminho[1]));
     } catch {
       return null;
     }
@@ -24,9 +50,14 @@ export function normalizarLinkAgenda(valor: string): string | null {
 
   // ID da agenda (ex: nome@group.calendar.google.com ou email)
   if (bruto.includes("@")) {
-    return `https://calendar.google.com/calendar/ical/${encodeURIComponent(bruto)}/public/basic.ics`;
+    return icsDeId(bruto);
   }
   return null;
+}
+
+/** Detecta links do Google Agenda colados por engano no campo de planilha CSV. */
+export function ehLinkGoogleCalendar(valor: string): boolean {
+  return /calendar\.google\.com/i.test(valor || "") || /@group\.calendar\.google\.com/i.test(valor || "");
 }
 
 export function ehLinkAgenda(valor: string): boolean {
