@@ -27,6 +27,12 @@ export const adicionarFonte = createServerFn({ method: "POST" })
     const url = (data.url || "").trim();
     const aba = (data.aba || "").trim();
     if (!nome || !url) throw new Error("Informe pelo menos o nome e o link CSV.");
+    const { ehLinkGoogleCalendar } = await import("./ics");
+    if (ehLinkGoogleCalendar(url)) {
+      throw new Error(
+        'Esse é um link do Google Agenda, não de planilha. Cadastre-o no painel "Agenda Google" logo abaixo.',
+      );
+    }
     if (!/output=csv/i.test(url) && !/\.csv/i.test(url)) {
       throw new Error("O link não parece ser um CSV publicado (esperado algo com output=csv).");
     }
