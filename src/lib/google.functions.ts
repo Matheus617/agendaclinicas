@@ -108,11 +108,13 @@ export const listarCalendariosGoogle = createServerFn({ method: "GET" })
 
 export const salvarAgendaGoogle = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { calendarId: string; nome: string }) => input)
+  .inputValidator((input: { calendarId: string; nome: string; unidadeId?: string | null }) => input)
   .handler(async ({ data, context }) => {
     const { ehLinkAgenda, normalizarLinkAgenda } = await import("./ics");
     const ctx = await carregarContexto(context.supabase, context.userId, "");
-    if (!ctx.unidade) throw new Error("Sua conta ainda não está ligada a uma unidade.");
+    const unidadeId =
+      ctx.papel === "master" ? (data.unidadeId ?? ctx.unidade?.id) : ctx.unidade?.id;
+    if (!unidadeId) throw new Error("Sua conta ainda não está ligada a uma unidade.");
 
     const valor = (data.calendarId || "").trim();
     if (!valor) throw new Error("Informe o link ou o endereço da agenda Google.");
@@ -125,7 +127,7 @@ export const salvarAgendaGoogle = createServerFn({ method: "POST" })
 
     const { error } = await context.supabase.from("google_agendas").upsert(
       {
-        unidade_id: ctx.unidade.id,
+        unidade_id: unidadeId,
         user_id: context.userId,
         calendar_id: valor,
         nome,
