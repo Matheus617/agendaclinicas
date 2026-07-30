@@ -40,6 +40,7 @@ export type Agendamento = {
   telefone: string;
   idade: string;
   data: string | null;
+  hora?: string;
   dataContato: string | null;
   compareceu: string;
   status: string;
