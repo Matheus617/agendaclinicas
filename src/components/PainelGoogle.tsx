@@ -164,7 +164,7 @@ export function PainelGoogle({ aoMudar }: { aoMudar: () => void }) {
       )}
 
       {disponivel && (
-        <div style={{ marginTop: 18, borderTop: "1px solid rgba(255,255,255,.12)", paddingTop: 14 }}>
+        <div style={{ marginTop: 18, borderTop: "1px solid var(--borda)", paddingTop: 14 }}>
           <h3 style={{ marginTop: 0 }}>Ou conectar a conta Google (agendas privadas)</h3>
           {!conectado ? (
             <>

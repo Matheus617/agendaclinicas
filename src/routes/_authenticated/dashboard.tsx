@@ -495,11 +495,11 @@ function Dashboard() {
         {exportarAberto && (
           <div
             onClick={() => setExportarAberto(false)}
-            style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 16 }}
+            style={{ position: "fixed", inset: 0, background: "color-mix(in srgb, var(--texto) 45%, transparent)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 16 }}
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              style={{ background: "var(--fundo, #0a2a23)", border: "1px solid rgba(255,255,255,.12)", borderRadius: 12, padding: 20, width: "100%", maxWidth: 460, color: "inherit" }}
+              style={{ background: "var(--card)", border: "1px solid var(--borda)", borderRadius: 12, padding: 20, width: "100%", maxWidth: 460, color: "var(--texto)", boxShadow: "var(--sombra)" }}
             >
               <h3 style={{ marginTop: 0, marginBottom: 14 }}>Exportar visitas para Excel</h3>
               <div style={{ display: "grid", gap: 12 }}>
