@@ -130,6 +130,7 @@ function Dashboard() {
 
     const linhas = filtrados.map((a) => ({
       "Visita programada": formatarDataBR(a.data),
+      "Horário": a.hora || "",
       "Nome": a.nome,
       "Idade": a.idade,
       "Telefone": a.telefone,
@@ -289,12 +290,20 @@ function Dashboard() {
   const maxUnidade = Math.max(1, ...porUnidade.map((u) => u.qtd));
 
   const recentes = useMemo(() => {
-    // Lista mostra apenas visitas de hoje e próximas, sem passados e sem sem-data.
-    const hoje = new Date().toISOString().slice(0, 10);
+    // Lista mostra apenas visitas de hoje até 14 dias à frente.
+    const inicio = new Date();
+    inicio.setHours(0, 0, 0, 0);
+    const fim = new Date(inicio);
+    fim.setDate(fim.getDate() + 14);
+    const p = (n: number) => n.toString().padStart(2, "0");
+    const iso = (d: Date) => `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    const hoje = iso(inicio);
+    const limite = iso(fim);
     return agendamentos
-      .filter((a) => a.data && a.data >= hoje)
-      .sort((a, b) => ((a.data || "") < (b.data || "") ? -1 : 1))
-      .slice(0, 30);
+      .filter((a) => a.data && a.data >= hoje && a.data <= limite)
+      .sort((a, b) =>
+        `${a.data}${a.hora || "99:99"}` < `${b.data}${b.hora || "99:99"}` ? -1 : 1,
+      );
   }, [agendamentos]);
 
   const semUnidade = ctx && ctx.papel !== "master" && !ctx.unidade;
@@ -556,6 +565,7 @@ function Dashboard() {
               <thead>
                 <tr>
                   <th>Visita programada</th>
+                  <th>Horário</th>
                   <th>Contato (agendado em)</th>
                   <th>Nome</th>
                   <th>Telefone</th>
@@ -571,6 +581,7 @@ function Dashboard() {
                   return (
                     <tr key={a.id}>
                       <td>{formatarDataBR(a.data)}</td>
+                      <td>{a.hora || "—"}</td>
                       <td>{formatarDataBR(a.dataContato)}</td>
                       <td>{a.nome}</td>
                       <td>{a.telefone || "—"}</td>

@@ -1,4 +1,5 @@
 import type { Agendamento } from "./types";
+import { normalizarHora } from "./horas";
 
 export function parseCSV(texto: string): string[][] {
   const linhas: string[][] = [];
@@ -60,7 +61,7 @@ function acharColuna(cabecalho: string[], termos: string[], evitar: string[] = [
   return -1;
 }
 
-type Mapa = { data: number; dataContato: number; nome: number; telefone: number; idade: number; compareceu: number; status: number; };
+type Mapa = { data: number; hora: number; dataContato: number; nome: number; telefone: number; idade: number; compareceu: number; status: number; };
 
 function mapearColunas(cabecalho: string[]): Mapa {
   let data = acharColuna(cabecalho, ["data que vira", "que vira", "que vem", "data da aula", "data aula"]);
@@ -71,6 +72,7 @@ function mapearColunas(cabecalho: string[]): Mapa {
   if (dataContato === -1) dataContato = acharColuna(cabecalho, ["contato", "cadastro"]);
   return {
     data,
+    hora: acharColuna(cabecalho, ["hora", "horario"]),
     dataContato,
     nome: acharColuna(cabecalho, ["nome", "aluno", "crianca", "responsavel"]),
     telefone: acharColuna(cabecalho, ["telefone", "fone", "celular", "whatsapp", "contato numero"]),
@@ -119,6 +121,7 @@ export function extrairAgendamentos(csvTexto: string, unidade: string): Agendame
       telefone: pega(mapa.telefone),
       idade: pega(mapa.idade),
       data,
+      hora: normalizarHora(pega(mapa.hora)),
       dataContato,
       compareceu: pega(mapa.compareceu),
       status: pega(mapa.status),
