@@ -130,6 +130,7 @@ function Dashboard() {
 
     const linhas = filtrados.map((a) => ({
       "Visita programada": formatarDataBR(a.data),
+      "Horário": a.hora || "",
       "Nome": a.nome,
       "Idade": a.idade,
       "Telefone": a.telefone,
