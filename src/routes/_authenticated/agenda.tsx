@@ -59,6 +59,20 @@ function somarDias(iso: string, n: number) {
   dt.setUTCDate(dt.getUTCDate() + n);
   return dt.toISOString().slice(0, 10);
 }
+function somarMeses(iso: string, n: number) {
+  const [a, m, d] = iso.split("-").map(Number);
+  const dt = new Date(Date.UTC(a, m - 1 + n, 1));
+  const ultimo = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate();
+  dt.setUTCDate(Math.min(d, ultimo));
+  return dt.toISOString().slice(0, 10);
+}
+
+const RECORRENCIAS = {
+  semanal: { rotulo: "Semanal", passo: (iso: string, i: number) => somarDias(iso, 7 * i) },
+  quinzenal: { rotulo: "A cada duas semanas", passo: (iso: string, i: number) => somarDias(iso, 14 * i) },
+  mensal: { rotulo: "Mensal", passo: (iso: string, i: number) => somarMeses(iso, i) },
+} as const;
+type Recorrencia = keyof typeof RECORRENCIAS;
 function diaSemana(iso: string) {
   const [a, m, d] = iso.split("-").map(Number);
   return new Date(Date.UTC(a, m - 1, d)).getUTCDay();
