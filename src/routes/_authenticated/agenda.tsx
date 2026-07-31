@@ -215,6 +215,8 @@ function Agenda() {
       origem: v.origem || "",
       valor: v.valor != null ? String(v.valor) : "",
       observacoes: v.observacoes || "",
+      pagamento: v.pagamento || "pendente",
+      forma_pagamento: v.forma_pagamento || "",
     });
   }
 
@@ -259,6 +261,8 @@ function Agenda() {
           origem: form.origem.trim() || null,
           valor: Number(valor),
           observacoes,
+          pagamento: form.pagamento,
+          forma_pagamento: form.forma_pagamento.trim() || null,
         },
       });
       setForm(null);
