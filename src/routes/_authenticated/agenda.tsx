@@ -770,6 +770,77 @@ function moeda(v: number) {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
+function HistoricoCliente({
+  dados,
+  pacienteId,
+  visitaAtualId,
+}: {
+  dados: AgendaDados;
+  pacienteId: string;
+  visitaAtualId?: string;
+}) {
+  const cliente = dados.pacientes.find((p) => p.id === pacienteId);
+  const historico = useMemo(
+    () =>
+      dados.visitas
+        .filter((v) => v.paciente_id === pacienteId)
+        .sort((a, b) => `${b.data || ""}${b.hora_inicio || ""}`.localeCompare(`${a.data || ""}${a.hora_inicio || ""}`)),
+    [dados.visitas, pacienteId],
+  );
+  if (!cliente) return null;
+
+  const total = historico.reduce((s, v) => s + (v.valor || 0), 0);
+  const pago = historico.filter((v) => v.pagamento === "pago").reduce((s, v) => s + (v.valor || 0), 0);
+  const pendente = historico
+    .filter((v) => v.pagamento !== "pago" && v.pagamento !== "isento")
+    .reduce((s, v) => s + (v.valor || 0), 0);
+  const realizadas = historico.filter((v) => v.etapa === "compareceu" || v.etapa === "fechado").length;
+  const futuras = historico.filter((v) => v.data && v.data >= hojeIso()).length;
+  const ultima = historico.find((v) => v.data && v.data < hojeIso());
+
+  return (
+    <div style={{ marginTop: 14, borderTop: "1px solid var(--borda)", paddingTop: 12 }}>
+      <h4 style={{ margin: "0 0 8px" }}>Histórico de {cliente.nome}</h4>
+      <div className="cartoes">
+        <div className="cartao"><span>Visitas</span><strong>{historico.length}</strong></div>
+        <div className="cartao"><span>Realizadas</span><strong>{realizadas}{cliente.sessoes_contratadas ? ` / ${cliente.sessoes_contratadas}` : ""}</strong></div>
+        <div className="cartao"><span>Próximas</span><strong>{futuras}</strong></div>
+        <div className="cartao"><span>Pago</span><strong>{moeda(pago)}</strong></div>
+        <div className="cartao"><span>Em aberto</span><strong>{moeda(pendente)}</strong></div>
+        <div className="cartao"><span>Total</span><strong>{moeda(total)}</strong></div>
+      </div>
+      <div className="subtitulo" style={{ marginTop: 8 }}>
+        Plano: {cliente.plano_pagamento || "não informado"}
+        {cliente.valor_plano != null ? ` · ${moeda(cliente.valor_plano)}` : ""}
+        {ultima?.data ? ` · última visita em ${ultima.data.split("-").reverse().join("/")}` : ""}
+      </div>
+      <div className="lista" style={{ marginTop: 8, maxHeight: 200, overflowY: "auto" }}>
+        {historico.map((v) => (
+          <div key={v.id} className={`fonte-item${v.id === visitaAtualId ? " ativo" : ""}`}>
+            <div className="info">
+              <div className="nome">
+                {v.data ? v.data.split("-").reverse().join("/") : "sem data"}
+                {v.hora_inicio ? ` · ${v.hora_inicio}` : ""} · {ETAPA_ROTULO[v.etapa]}
+                {v.id === visitaAtualId ? " · esta visita" : ""}
+              </div>
+              <div className="url">
+                {dados.especialistas.find((e) => e.id === v.especialista_id)?.nome || "sem especialista"}
+                {" · "}
+                {v.valor != null ? moeda(v.valor) : "sem valor"}
+                {" · "}
+                {PAGAMENTO_ROTULO[v.pagamento || "pendente"]}
+                {v.forma_pagamento ? ` (${v.forma_pagamento})` : ""}
+                {v.pago_em ? ` · pago em ${new Date(v.pago_em).toLocaleDateString("pt-BR")}` : ""}
+              </div>
+            </div>
+          </div>
+        ))}
+        {historico.length === 0 && <div className="aviso vazio">Nenhuma visita registrada para este cliente.</div>}
+      </div>
+    </div>
+  );
+}
+
 function deCliente(p: Paciente): FormCliente {
   return {
     id: p.id,
