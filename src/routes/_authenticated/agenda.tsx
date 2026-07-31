@@ -1544,3 +1544,298 @@ function Cadastros({
     </>
   );
 }
+function PainelAnamnese({
+  dados,
+  pacienteId,
+  onPergunta,
+  onAnamnese,
+  onExcluir,
+}: {
+  dados: AgendaDados;
+  pacienteId: string;
+  onPergunta: (v: { id?: string; texto: string; ordem?: number }) => Promise<void>;
+  onAnamnese: (v: { paciente_id: string; respostas: { pergunta_id: string; resposta: string }[] }) => Promise<void>;
+  onExcluir: (t: "anamnese_perguntas" | "relatorios_sessao", id: string) => void;
+}) {
+  const perguntas = useMemo(
+    () => dados.perguntas.filter((p) => p.ativo).sort((a, b) => a.ordem - b.ordem),
+    [dados.perguntas],
+  );
+  const [respostas, setRespostas] = useState<Record<string, string>>({});
+  const [nova, setNova] = useState("");
+  const [editando, setEditando] = useState(false);
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => {
+    const mapa: Record<string, string> = {};
+    for (const p of perguntas) {
+      mapa[p.id] =
+        dados.respostas.find((r) => r.paciente_id === pacienteId && r.pergunta_id === p.id)?.resposta || "";
+    }
+    setRespostas(mapa);
+  }, [dados.respostas, perguntas, pacienteId]);
+
+  async function salvar() {
+    setErro("");
+    setSalvando(true);
+    try {
+      await onAnamnese({
+        paciente_id: pacienteId,
+        respostas: perguntas.map((p) => ({ pergunta_id: p.id, resposta: respostas[p.id] || "" })),
+      });
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível salvar a anamnese.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function adicionar() {
+    setErro("");
+    try {
+      await onPergunta({ texto: nova, ordem: perguntas.length });
+      setNova("");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível salvar a pergunta.");
+    }
+  }
+
+  const preenchidas = perguntas.filter((p) => (respostas[p.id] || "").trim()).length;
+
+  return (
+    <div className="painel">
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <h3 style={{ margin: 0 }}>Anamnese</h3>
+        <span className="subtitulo">
+          {perguntas.length ? `${preenchidas} de ${perguntas.length} respondidas` : "nenhuma pergunta criada"}
+        </span>
+        <button className="btn btn-fantasma" style={{ marginLeft: "auto" }} onClick={() => setEditando(!editando)}>
+          {editando ? "Fechar modelo" : "Editar perguntas da clínica"}
+        </button>
+      </div>
+
+      {editando && (
+        <div style={{ marginTop: 10, borderTop: "1px solid var(--borda)", paddingTop: 10 }}>
+          <div className="subtitulo" style={{ marginBottom: 8 }}>
+            As perguntas abaixo valem para todos os clientes desta clínica.
+          </div>
+          <div className="lista">
+            {perguntas.map((p) => (
+              <div key={p.id} className="fonte-item">
+                <div className="info">
+                  <input
+                    className="entrada"
+                    defaultValue={p.texto}
+                    onBlur={(e) => {
+                      const texto = e.target.value.trim();
+                      if (texto && texto !== p.texto) void onPergunta({ id: p.id, texto, ordem: p.ordem });
+                    }}
+                  />
+                </div>
+                <button className="btn btn-perigo" onClick={() => onExcluir("anamnese_perguntas", p.id)}>
+                  Remover
+                </button>
+              </div>
+            ))}
+            {perguntas.length === 0 && <div className="aviso vazio">Crie a primeira pergunta da sua anamnese.</div>}
+          </div>
+          <div className="form-linha" style={{ gridTemplateColumns: "1fr auto", marginTop: 10 }}>
+            <div className="campo">
+              <label>Nova pergunta</label>
+              <input
+                className="entrada"
+                placeholder="Ex.: Queixa principal / histórico de dores"
+                value={nova}
+                onChange={(e) => setNova(e.target.value)}
+              />
+            </div>
+            <div className="campo">
+              <label>&nbsp;</label>
+              <button className="btn btn-primario" onClick={() => void adicionar()}>Adicionar</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {perguntas.length > 0 && (
+        <div style={{ marginTop: 12, display: "grid", gap: 10 }}>
+          {perguntas.map((p) => (
+            <div className="campo" key={p.id}>
+              <label>{p.texto}</label>
+              <textarea
+                className="entrada"
+                rows={2}
+                value={respostas[p.id] || ""}
+                onChange={(e) => setRespostas({ ...respostas, [p.id]: e.target.value })}
+              />
+            </div>
+          ))}
+          {erro && <div className="aviso erro">{erro}</div>}
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <button className="btn btn-primario" disabled={salvando} onClick={() => void salvar()}>
+              {salvando ? "Salvando…" : "Salvar anamnese"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PainelRelatorios({
+  dados,
+  pacienteId,
+  onRelatorio,
+  onExcluir,
+}: {
+  dados: AgendaDados;
+  pacienteId: string;
+  onRelatorio: (v: {
+    id?: string;
+    paciente_id: string;
+    visita_id?: string | null;
+    especialista_id?: string | null;
+    data: string;
+    texto: string;
+  }) => Promise<void>;
+  onExcluir: (t: "anamnese_perguntas" | "relatorios_sessao", id: string) => void;
+}) {
+  const visitas = useMemo(
+    () =>
+      dados.visitas
+        .filter((v) => v.paciente_id === pacienteId)
+        .sort((a, b) => (b.data || "").localeCompare(a.data || "")),
+    [dados.visitas, pacienteId],
+  );
+  const relatorios = useMemo(
+    () =>
+      dados.relatorios
+        .filter((r) => r.paciente_id === pacienteId)
+        .sort((a, b) => b.data.localeCompare(a.data)),
+    [dados.relatorios, pacienteId],
+  );
+
+  const vazio = { id: undefined as string | undefined, visita_id: "", especialista_id: "", data: hojeIso(), texto: "" };
+  const [form, setForm] = useState(vazio);
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => setForm(vazio), [pacienteId]);
+
+  async function salvar() {
+    setErro("");
+    setSalvando(true);
+    try {
+      await onRelatorio({
+        id: form.id,
+        paciente_id: pacienteId,
+        visita_id: form.visita_id || null,
+        especialista_id: form.especialista_id || null,
+        data: form.data,
+        texto: form.texto,
+      });
+      setForm(vazio);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível salvar o relatório.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <div className="painel">
+      <h3>Relatórios de sessão</h3>
+      <div className="subtitulo">Registro descritivo do profissional, sessão a sessão.</div>
+
+      <div className="form-linha" style={{ marginTop: 10 }}>
+        <div className="campo">
+          <label>Data</label>
+          <input className="entrada" type="date" value={form.data} onChange={(e) => setForm({ ...form, data: e.target.value })} />
+        </div>
+        <div className="campo">
+          <label>Profissional</label>
+          <select className="entrada" value={form.especialista_id} onChange={(e) => setForm({ ...form, especialista_id: e.target.value })}>
+            <option value="">Não informado</option>
+            {dados.especialistas.map((e) => (
+              <option key={e.id} value={e.id}>{e.nome}</option>
+            ))}
+          </select>
+        </div>
+        <div className="campo">
+          <label>Sessão</label>
+          <select
+            className="entrada"
+            value={form.visita_id}
+            onChange={(e) => {
+              const v = visitas.find((x) => x.id === e.target.value);
+              setForm({
+                ...form,
+                visita_id: e.target.value,
+                data: v?.data || form.data,
+                especialista_id: v?.especialista_id || form.especialista_id,
+              });
+            }}
+          >
+            <option value="">Sem vínculo</option>
+            {visitas.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.data ? v.data.split("-").reverse().join("/") : "sem data"}
+                {v.hora_inicio ? ` ${v.hora_inicio}` : ""} · {ETAPA_ROTULO[v.etapa]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="campo">
+        <label>Relatório</label>
+        <textarea
+          className="entrada"
+          rows={4}
+          placeholder="Evolução, condutas, orientações…"
+          value={form.texto}
+          onChange={(e) => setForm({ ...form, texto: e.target.value })}
+        />
+      </div>
+      {erro && <div className="aviso erro">{erro}</div>}
+      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+        {form.id && <button className="btn btn-fantasma" onClick={() => setForm(vazio)}>Cancelar edição</button>}
+        <button className="btn btn-primario" disabled={salvando} onClick={() => void salvar()}>
+          {salvando ? "Salvando…" : form.id ? "Salvar alterações" : "Adicionar relatório"}
+        </button>
+      </div>
+
+      <div className="lista" style={{ marginTop: 12 }}>
+        {relatorios.map((r) => (
+          <div key={r.id} className="fonte-item">
+            <div className="info">
+              <div className="nome">
+                {r.data.split("-").reverse().join("/")} ·{" "}
+                {dados.especialistas.find((e) => e.id === r.especialista_id)?.nome || "profissional não informado"}
+              </div>
+              <div className="url" style={{ whiteSpace: "pre-wrap" }}>{r.texto}</div>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                className="btn"
+                onClick={() =>
+                  setForm({
+                    id: r.id,
+                    visita_id: r.visita_id || "",
+                    especialista_id: r.especialista_id || "",
+                    data: r.data,
+                    texto: r.texto,
+                  })
+                }
+              >
+                Editar
+              </button>
+              <button className="btn btn-perigo" onClick={() => onExcluir("relatorios_sessao", r.id)}>Remover</button>
+            </div>
+          </div>
+        ))}
+        {relatorios.length === 0 && <div className="aviso vazio">Nenhum relatório registrado para este cliente.</div>}
+      </div>
+    </div>
+  );
+}
