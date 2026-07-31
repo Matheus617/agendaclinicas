@@ -263,30 +263,44 @@ function Agenda() {
     if (form.hora_fim <= form.hora_inicio)
       return setErroForm("O horário final deve ser maior que o inicial.");
     if (!valor || Number.isNaN(Number(valor))) return setErroForm("Informe um valor válido.");
+    const repetir = !form.id && form.recorrencia !== "";
+    const qtd = repetir ? Math.max(1, Math.min(60, Number(form.sessoes) || 1)) : 1;
+    if (repetir && (!form.sessoes || Number.isNaN(Number(form.sessoes)) || Number(form.sessoes) < 1))
+      return setErroForm("Informe a quantidade de sessões adquiridas.");
     setSalvando(true);
     setErroForm("");
     try {
-      await fnVisita({
-        data: {
-          id: form.id,
-          paciente_id: form.paciente_id || null,
-          pacienteNovo: form.paciente_id
-            ? null
-            : { nome: nomeNovo, telefone: telefoneNovo, idade: idadeNovo },
-          especialista_id: form.especialista_id || null,
-          sala_id: form.sala_id || null,
-          especialidade_id: form.especialidade_id || null,
-          data: form.data || null,
-          hora_inicio: form.hora_inicio || null,
-          hora_fim: form.hora_fim || null,
-          etapa: form.etapa,
-          origem: form.origem.trim() || null,
-          valor: Number(valor),
-          observacoes,
-          pagamento: form.pagamento,
-          forma_pagamento: form.forma_pagamento.trim() || null,
-        },
-      });
+      let pacienteId = form.paciente_id || null;
+      if (!pacienteId && qtd > 1) {
+        const novo = await fnPaciente({
+          data: { nome: nomeNovo, telefone: telefoneNovo, idade: idadeNovo },
+        });
+        pacienteId = novo.id;
+      }
+      const passo = repetir ? RECORRENCIAS[form.recorrencia as Recorrencia].passo : null;
+      for (let i = 0; i < qtd; i++) {
+        const dataSessao = passo ? passo(form.data, i) : form.data;
+        await fnVisita({
+          data: {
+            id: i === 0 ? form.id : undefined,
+            paciente_id: pacienteId,
+            pacienteNovo:
+              pacienteId || i > 0 ? null : { nome: nomeNovo, telefone: telefoneNovo, idade: idadeNovo },
+            especialista_id: form.especialista_id || null,
+            sala_id: form.sala_id || null,
+            especialidade_id: form.especialidade_id || null,
+            data: dataSessao || null,
+            hora_inicio: form.hora_inicio || null,
+            hora_fim: form.hora_fim || null,
+            etapa: form.etapa,
+            origem: form.origem.trim() || null,
+            valor: Number(valor),
+            observacoes,
+            pagamento: form.pagamento,
+            forma_pagamento: form.forma_pagamento.trim() || null,
+          },
+        });
+      }
       setForm(null);
       await carregar();
     } catch (err) {
