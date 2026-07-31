@@ -1069,7 +1069,6 @@ function Clientes({
   onPagamento,
   onAgendar,
   onAbrirVisita,
-  onPergunta,
   onAnamnese,
   onRelatorio,
   onVincularModelos,
@@ -1093,7 +1092,6 @@ function Clientes({
   onPagamento: (v: { id: string; pagamento: PagamentoStatus; forma_pagamento?: string | null }) => Promise<void>;
   onAgendar: (pacienteId: string) => void;
   onAbrirVisita: (v: Visita) => void;
-  onPergunta: (v: { id?: string; texto: string; ordem?: number }) => Promise<void>;
   onAnamnese: (v: { paciente_id: string; respostas: { pergunta_id: string; resposta: string }[] }) => Promise<void>;
   onRelatorio: (v: {
     id?: string;
