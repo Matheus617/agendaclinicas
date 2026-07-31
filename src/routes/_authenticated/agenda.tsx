@@ -205,6 +205,25 @@ function Agenda() {
   async function salvarForm(e: React.FormEvent) {
     e.preventDefault();
     if (!form) return;
+    const nomeNovo = form.nomeNovo.trim();
+    const telefoneNovo = form.telefoneNovo.trim();
+    const idadeNovo = form.idadeNovo.trim();
+    const valor = form.valor.trim();
+    const observacoes = form.observacoes.trim();
+    if (!form.paciente_id) {
+      if (nomeNovo.length < 2) return setErroForm("Informe o nome do cliente.");
+      if (telefoneNovo.replace(/\D/g, "").length < 10)
+        return setErroForm("Informe o telefone WhatsApp com DDD.");
+      if (!idadeNovo) return setErroForm("Informe a idade.");
+    }
+    if (!form.especialidade_id && !form.especialista_id && !form.sala_id)
+      return setErroForm("Escolha ao menos uma especialidade, especialista ou sala.");
+    if (!form.data) return setErroForm("Informe a data da visita.");
+    if (!form.hora_inicio || !form.hora_fim) return setErroForm("Informe o horário de início e fim.");
+    if (form.hora_fim <= form.hora_inicio)
+      return setErroForm("O horário final deve ser maior que o inicial.");
+    if (!valor || Number.isNaN(Number(valor))) return setErroForm("Informe um valor válido.");
+    if (!observacoes) return setErroForm("Preencha as observações.");
     setSalvando(true);
     setErroForm("");
     try {
@@ -214,7 +233,7 @@ function Agenda() {
           paciente_id: form.paciente_id || null,
           pacienteNovo: form.paciente_id
             ? null
-            : { nome: form.nomeNovo, telefone: form.telefoneNovo, idade: form.idadeNovo },
+            : { nome: nomeNovo, telefone: telefoneNovo, idade: idadeNovo },
           especialista_id: form.especialista_id || null,
           sala_id: form.sala_id || null,
           especialidade_id: form.especialidade_id || null,
@@ -222,9 +241,9 @@ function Agenda() {
           hora_inicio: form.hora_inicio || null,
           hora_fim: form.hora_fim || null,
           etapa: form.etapa,
-          origem: form.origem || null,
-          valor: form.valor ? Number(form.valor) : null,
-          observacoes: form.observacoes || null,
+          origem: form.origem.trim() || null,
+          valor: Number(valor),
+          observacoes,
         },
       });
       setForm(null);
