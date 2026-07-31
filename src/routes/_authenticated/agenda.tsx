@@ -724,9 +724,27 @@ function Agenda() {
                   <label>Resumo</label>
                   <div className="entrada" style={{ display: "flex", alignItems: "center", fontSize: 12 }}>
                     {form.recorrencia
-                      ? `${Math.max(1, Number(form.sessoes) || 1)} sessões ${RECORRENCIAS[form.recorrencia as Recorrencia].rotulo.toLowerCase()} a partir de ${form.data ? form.data.split("-").reverse().join("/") : "—"}${form.pagamento === "pago" ? " · todas como pagas" : ""}`
+                      ? `${Math.max(1, Number(form.sessoes) || 1)} sessões ${RECORRENCIAS[form.recorrencia as Recorrencia].rotulo.toLowerCase()} a partir de ${form.data ? form.data.split("-").reverse().join("/") : "—"} · total R$ ${(Math.max(1, Number(form.sessoes) || 1) * (Number(form.valor.replace(",", ".")) || 0)).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
                       : "Uma única visita"}
                   </div>
+                </div>
+              </div>
+            )}
+
+            {!form.id && form.recorrencia !== "" && form.pagamento === "pago" && (
+              <div className="campo">
+                <label>Como o pacote foi pago</label>
+                <select
+                  className="entrada"
+                  value={form.cobranca}
+                  onChange={(e) => setForm({ ...form, cobranca: e.target.value as Cobranca })}
+                >
+                  {COBRANCAS.map((c) => (
+                    <option key={c.valor} value={c.valor}>{c.rotulo}</option>
+                  ))}
+                </select>
+                <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>
+                  {COBRANCAS.find((c) => c.valor === form.cobranca)?.ajuda}
                 </div>
               </div>
             )}
