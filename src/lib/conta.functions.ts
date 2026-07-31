@@ -81,3 +81,21 @@ export const removerUnidade = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+export const criarUnidadeComAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { nome: string; email: string; senha: string; copiarDeUnidadeId?: string | null }) =>
+      input,
+  )
+  .handler(async ({ data, context }) => {
+    await exigirMaster(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { provisionarUnidade } = await import("./unidades.server");
+    return provisionarUnidade(supabaseAdmin, {
+      nome: data.nome,
+      email: data.email,
+      senha: data.senha,
+      copiarDeUnidadeId: data.copiarDeUnidadeId ?? null,
+    });
+  });
