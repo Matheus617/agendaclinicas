@@ -191,7 +191,7 @@ body {
 .logo { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 20px; letter-spacing: 0.3px; }
 .logo .bola { width: 14px; height: 14px; border-radius: 50%; background: var(--acento); box-shadow: 0 0 0 4px var(--acento-suave); display: inline-block; }
 .subtitulo { color: var(--texto-fraco); font-size: 13px; margin-top: 2px; }
-.btn { border: 1px solid var(--borda); background: var(--card); color: var(--texto); padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+.btn { border: 1px solid var(--borda); background: var(--card); color: var(--texto); padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; transition: all 0.15s ease; }
 .btn:hover { border-color: var(--acento-escuro); }
 .btn-primario { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); }
 .btn-primario:hover { filter: brightness(1.05); }
