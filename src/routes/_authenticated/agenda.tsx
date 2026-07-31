@@ -445,8 +445,16 @@ function Agenda() {
                   <input className="entrada" value={form.nomeNovo} onChange={(e) => setForm({ ...form, nomeNovo: e.target.value })} />
                 </div>
                 <div className="campo">
-                  <label>Telefone</label>
-                  <input className="entrada" value={form.telefoneNovo} onChange={(e) => setForm({ ...form, telefoneNovo: e.target.value })} />
+                  <label>Telefone WhatsApp</label>
+                  <input
+                    className="entrada"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={16}
+                    placeholder="(11) 91234-5678"
+                    value={form.telefoneNovo}
+                    onChange={(e) => setForm({ ...form, telefoneNovo: mascaraWhatsapp(e.target.value) })}
+                  />
                 </div>
                 <div className="campo">
                   <label>Idade</label>
