@@ -130,8 +130,10 @@ function Agenda() {
   const fnEspecialidade = useServerFn(salvarEspecialidade);
   const fnSala = useServerFn(salvarSala);
   const fnEspecialista = useServerFn(salvarEspecialista);
+  const fnPaciente = useServerFn(salvarPaciente);
+  const fnPagamento = useServerFn(confirmarPagamento);
 
-  const [aba, setAba] = useState<"agenda" | "fluxo" | "cadastros">("agenda");
+  const [aba, setAba] = useState<"agenda" | "fluxo" | "clientes" | "cadastros">("agenda");
   const [dia, setDia] = useState(hojeIso());
   const [dados, setDados] = useState<AgendaDados | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -302,9 +304,15 @@ function Agenda() {
       {erro && <div className="aviso erro">{erro}</div>}
 
       <div className="filtros" style={{ marginBottom: 14 }}>
-        {(["agenda", "fluxo", "cadastros"] as const).map((a) => (
+        {(["agenda", "fluxo", "clientes", "cadastros"] as const).map((a) => (
           <button key={a} className={`chip ${aba === a ? "ativo" : ""}`} onClick={() => setAba(a)}>
-            {a === "agenda" ? "Agenda do dia" : a === "fluxo" ? "Fluxo de atendimento" : "Cadastro de especialidades e especialistas"}
+            {a === "agenda"
+              ? "Agenda do dia"
+              : a === "fluxo"
+                ? "Fluxo de atendimento"
+                : a === "clientes"
+                  ? "Portfólio de clientes"
+                  : "Cadastro de especialidades e especialistas"}
           </button>
         ))}
       </div>
@@ -445,6 +453,25 @@ function Agenda() {
             );
           })}
         </div>
+      )}
+
+      {aba === "clientes" && dados && (
+        <Clientes
+          dados={dados}
+          onSalvarCliente={async (v) => {
+            await fnPaciente({ data: v });
+            await carregar();
+          }}
+          onPagamento={async (v) => {
+            await fnPagamento({ data: v });
+            await carregar();
+          }}
+          onAgendar={(pacienteId) => {
+            setAba("agenda");
+            abrirNova({ paciente_id: pacienteId });
+          }}
+          onAbrirVisita={abrirEdicao}
+        />
       )}
 
       {aba === "cadastros" && dados && (
