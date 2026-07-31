@@ -1182,6 +1182,9 @@ function Clientes({
                 <button className="btn" onClick={() => { setErro(""); setForm(deCliente(cliente)); }}>
                   Editar cadastro
                 </button>
+                <button className="btn" onClick={() => exportarProntuarioPdf(dados, cliente.id)}>
+                  Exportar PDF
+                </button>
                 <button className="btn btn-primario" onClick={() => onAgendar(cliente.id)}>Agendar visita</button>
               </div>
             </div>
