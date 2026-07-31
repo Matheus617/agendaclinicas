@@ -364,3 +364,43 @@ input[type="color"].entrada { padding: 4px; height: 40px; cursor: pointer; }
 .cartao strong { font-size: 18px; }
 button.fonte-item { font: inherit; color: inherit; }
 .fonte-item.ativo { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento) inset; }
+
+/* Menu suspenso de seleção múltipla */
+.menu-multi { position: relative; }
+.menu-multi > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu-multi > summary::-webkit-details-marker { display: none; }
+.menu-multi > summary::after { content: "▾"; opacity: .6; }
+.menu-multi-lista {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--borda, rgba(0,0,0,.12));
+  background: var(--superficie, #fff);
+  box-shadow: 0 12px 30px -12px rgba(0,0,0,.35);
+}
+.menu-multi-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: .9rem;
+}
+.menu-multi-item:hover { background: color-mix(in oklab, var(--acento) 12%, transparent); }
