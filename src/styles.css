@@ -331,6 +331,14 @@ input[type="color"].entrada { padding: 4px; height: 40px; cursor: pointer; }
 .grade-celula.ocupada span { font-size: 11px; color: var(--texto-fraco); }
 .grade-celula.cont { border-bottom-color: transparent; }
 .grade-celula.ultima { background: color-mix(in srgb, var(--alerta, #d98a00) 14%, transparent); border-left-color: var(--alerta, #d98a00); }
+.grade-celula.resumo { display: flex; flex-direction: column; gap: 4px; padding: 4px; background: var(--bg-2); cursor: default; align-items: stretch; }
+.grade-celula.resumo:hover { background: var(--bg-2); }
+.resumo-vazio { color: var(--texto-fraco); font-size: 11px; opacity: .5; }
+.resumo-item { text-align: left; display: flex; flex-direction: column; gap: 1px; padding: 4px 6px; border: 1px solid var(--borda);
+  border-left: 4px solid var(--acento); border-radius: 8px; background: var(--bg-1); cursor: pointer; }
+.resumo-item:hover { background: var(--acento-suave); }
+.resumo-item strong { font-size: 12px; }
+.resumo-item span { font-size: 10px; color: var(--texto-fraco); }
 .selo-ultima { display: inline-block; margin-top: 2px; font-size: 10px; font-weight: 600; letter-spacing: .02em;
   color: var(--alerta, #d98a00); border: 1px solid color-mix(in srgb, var(--alerta, #d98a00) 45%, transparent);
   border-radius: 999px; padding: 1px 6px; }
