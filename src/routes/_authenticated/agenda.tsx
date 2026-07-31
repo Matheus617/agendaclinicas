@@ -465,7 +465,7 @@ function Agenda() {
           {carregando && <div className="aviso vazio">Carregando agenda…</div>}
           {!carregando && colunas.length === 0 && (
             <div className="aviso vazio">
-              Cadastre ao menos um especialista em “Salas e especialistas” para abrir a grade de horários.
+              Cadastre ao menos uma especialidade em “Cadastro de especialidades e especialistas” para abrir a grade de horários.
             </div>
           )}
 
