@@ -115,6 +115,8 @@ type FormVisita = {
   observacoes: string;
   pagamento: PagamentoStatus;
   forma_pagamento: string;
+  recorrencia: "" | Recorrencia;
+  sessoes: string;
 };
 
 const VAZIO: FormVisita = {
@@ -134,6 +136,8 @@ const VAZIO: FormVisita = {
   observacoes: "",
   pagamento: "pendente",
   forma_pagamento: "",
+  recorrencia: "",
+  sessoes: "1",
 };
 
 function Agenda() {
