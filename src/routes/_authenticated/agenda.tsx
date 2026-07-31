@@ -476,7 +476,7 @@ function Agenda() {
                 ? "Fluxo de atendimento"
                 : a === "clientes"
                   ? "Portfólio de clientes"
-                  : "Cadastro de especialidades e especialistas"}
+                  : "Cadastros"}
           </button>
         ))}
       </div>
@@ -494,7 +494,7 @@ function Agenda() {
           {carregando && <div className="aviso vazio">Carregando agenda…</div>}
           {!carregando && colunas.length === 0 && (
             <div className="aviso vazio">
-              Cadastre ao menos uma especialidade em “Cadastro de especialidades e especialistas” para abrir a grade de horários.
+              Cadastre ao menos uma especialidade em “Cadastros” para abrir a grade de horários.
             </div>
           )}
 
