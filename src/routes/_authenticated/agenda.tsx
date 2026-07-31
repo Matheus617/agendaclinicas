@@ -59,6 +59,20 @@ function somarDias(iso: string, n: number) {
   dt.setUTCDate(dt.getUTCDate() + n);
   return dt.toISOString().slice(0, 10);
 }
+function somarMeses(iso: string, n: number) {
+  const [a, m, d] = iso.split("-").map(Number);
+  const dt = new Date(Date.UTC(a, m - 1 + n, 1));
+  const ultimo = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate();
+  dt.setUTCDate(Math.min(d, ultimo));
+  return dt.toISOString().slice(0, 10);
+}
+
+const RECORRENCIAS = {
+  semanal: { rotulo: "Semanal", passo: (iso: string, i: number) => somarDias(iso, 7 * i) },
+  quinzenal: { rotulo: "A cada duas semanas", passo: (iso: string, i: number) => somarDias(iso, 14 * i) },
+  mensal: { rotulo: "Mensal", passo: (iso: string, i: number) => somarMeses(iso, i) },
+} as const;
+type Recorrencia = keyof typeof RECORRENCIAS;
 function diaSemana(iso: string) {
   const [a, m, d] = iso.split("-").map(Number);
   return new Date(Date.UTC(a, m - 1, d)).getUTCDay();
@@ -101,6 +115,8 @@ type FormVisita = {
   observacoes: string;
   pagamento: PagamentoStatus;
   forma_pagamento: string;
+  recorrencia: "" | Recorrencia;
+  sessoes: string;
 };
 
 const VAZIO: FormVisita = {
@@ -120,6 +136,8 @@ const VAZIO: FormVisita = {
   observacoes: "",
   pagamento: "pendente",
   forma_pagamento: "",
+  recorrencia: "",
+  sessoes: "1",
 };
 
 function Agenda() {
@@ -189,6 +207,21 @@ function Agenda() {
     (id: string | null) => dados?.pacientes.find((p) => p.id === id)?.nome || "Sem cliente",
     [dados],
   );
+  const semProxima = useCallback(
+    (v: Visita) => {
+      if (!v.paciente_id || !v.data) return false;
+      return !(dados?.visitas || []).some(
+        (o) =>
+          o.id !== v.id &&
+          o.paciente_id === v.paciente_id &&
+          o.data &&
+          o.data > v.data! &&
+          o.etapa !== "perdido" &&
+          o.etapa !== "faltou",
+      );
+    },
+    [dados],
+  );
   const corEspecialidade = useCallback(
     (id: string | null) => dados?.especialidades.find((e) => e.id === id)?.cor || "var(--acento)",
     [dados],
@@ -219,6 +252,8 @@ function Agenda() {
       observacoes: v.observacoes || "",
       pagamento: v.pagamento || "pendente",
       forma_pagamento: v.forma_pagamento || "",
+      recorrencia: "",
+      sessoes: "1",
     });
   }
 
@@ -243,30 +278,44 @@ function Agenda() {
     if (form.hora_fim <= form.hora_inicio)
       return setErroForm("O horário final deve ser maior que o inicial.");
     if (!valor || Number.isNaN(Number(valor))) return setErroForm("Informe um valor válido.");
+    const repetir = !form.id && form.recorrencia !== "";
+    const qtd = repetir ? Math.max(1, Math.min(60, Number(form.sessoes) || 1)) : 1;
+    if (repetir && (!form.sessoes || Number.isNaN(Number(form.sessoes)) || Number(form.sessoes) < 1))
+      return setErroForm("Informe a quantidade de sessões adquiridas.");
     setSalvando(true);
     setErroForm("");
     try {
-      await fnVisita({
-        data: {
-          id: form.id,
-          paciente_id: form.paciente_id || null,
-          pacienteNovo: form.paciente_id
-            ? null
-            : { nome: nomeNovo, telefone: telefoneNovo, idade: idadeNovo },
-          especialista_id: form.especialista_id || null,
-          sala_id: form.sala_id || null,
-          especialidade_id: form.especialidade_id || null,
-          data: form.data || null,
-          hora_inicio: form.hora_inicio || null,
-          hora_fim: form.hora_fim || null,
-          etapa: form.etapa,
-          origem: form.origem.trim() || null,
-          valor: Number(valor),
-          observacoes,
-          pagamento: form.pagamento,
-          forma_pagamento: form.forma_pagamento.trim() || null,
-        },
-      });
+      let pacienteId = form.paciente_id || null;
+      if (!pacienteId && qtd > 1) {
+        const novo = await fnPaciente({
+          data: { nome: nomeNovo, telefone: telefoneNovo, idade: idadeNovo },
+        });
+        pacienteId = novo.id;
+      }
+      const passo = repetir ? RECORRENCIAS[form.recorrencia as Recorrencia].passo : null;
+      for (let i = 0; i < qtd; i++) {
+        const dataSessao = passo ? passo(form.data, i) : form.data;
+        await fnVisita({
+          data: {
+            id: i === 0 ? form.id : undefined,
+            paciente_id: pacienteId,
+            pacienteNovo:
+              pacienteId || i > 0 ? null : { nome: nomeNovo, telefone: telefoneNovo, idade: idadeNovo },
+            especialista_id: form.especialista_id || null,
+            sala_id: form.sala_id || null,
+            especialidade_id: form.especialidade_id || null,
+            data: dataSessao || null,
+            hora_inicio: form.hora_inicio || null,
+            hora_fim: form.hora_fim || null,
+            etapa: form.etapa,
+            origem: form.origem.trim() || null,
+            valor: Number(valor),
+            observacoes,
+            pagamento: form.pagamento,
+            forma_pagamento: form.forma_pagamento.trim() || null,
+          },
+        });
+      }
       setForm(null);
       await carregar();
     } catch (err) {
@@ -366,10 +415,12 @@ function Agenda() {
                       );
                       if (v) {
                         const inicio = paraMin(v.hora_inicio!) === m;
+                        const ultima = inicio && semProxima(v);
                         return (
                           <button
                             key={c.id + m}
-                            className={`grade-celula ocupada ${inicio ? "inicio" : "cont"}`}
+                            className={`grade-celula ocupada ${inicio ? "inicio" : "cont"} ${ultima ? "ultima" : ""}`}
+                            title={ultima ? "Sem próximas visitas agendadas — ofereça um novo pacote" : undefined}
                             style={{ borderLeftColor: corEspecialidade(v.especialidade_id) }}
                             onClick={() => abrirEdicao(v)}
                           >
@@ -379,6 +430,7 @@ function Agenda() {
                                 <span>
                                   {v.hora_inicio}–{v.hora_fim} · {ETAPA_ROTULO[v.etapa]}
                                 </span>
+                                {ultima && <span className="selo-ultima">Última sessão · ofertar pacote</span>}
                               </>
                             )}
                           </button>
@@ -590,10 +642,6 @@ function Agenda() {
                 <label>Origem do contato</label>
                 <input className="entrada" placeholder="Instagram, indicação…" value={form.origem} onChange={(e) => setForm({ ...form, origem: e.target.value })} />
               </div>
-              <div className="campo">
-                <label>Valor (R$)</label>
-                <input className="entrada" inputMode="decimal" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} />
-              </div>
             </div>
 
             <div className="campo">
@@ -602,6 +650,10 @@ function Agenda() {
             </div>
 
             <div className="form-linha">
+              <div className="campo">
+                <label>Valor por sessão (R$)</label>
+                <input className="entrada" inputMode="decimal" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} />
+              </div>
               <div className="campo">
                 <label>Pagamento</label>
                 <select
@@ -624,6 +676,42 @@ function Agenda() {
                 />
               </div>
             </div>
+
+            {!form.id && (
+              <div className="form-linha">
+                <div className="campo">
+                  <label>Agendamento automático</label>
+                  <select
+                    className="entrada"
+                    value={form.recorrencia}
+                    onChange={(e) => setForm({ ...form, recorrencia: e.target.value as "" | Recorrencia })}
+                  >
+                    <option value="">Somente esta sessão</option>
+                    {(Object.keys(RECORRENCIAS) as Recorrencia[]).map((r) => (
+                      <option key={r} value={r}>{RECORRENCIAS[r].rotulo}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="campo">
+                  <label>Sessões adquiridas</label>
+                  <input
+                    className="entrada"
+                    inputMode="numeric"
+                    disabled={!form.recorrencia}
+                    value={form.sessoes}
+                    onChange={(e) => setForm({ ...form, sessoes: e.target.value.replace(/\D/g, "") })}
+                  />
+                </div>
+                <div className="campo">
+                  <label>Resumo</label>
+                  <div className="entrada" style={{ display: "flex", alignItems: "center", fontSize: 12 }}>
+                    {form.recorrencia
+                      ? `${Math.max(1, Number(form.sessoes) || 1)} sessões ${RECORRENCIAS[form.recorrencia as Recorrencia].rotulo.toLowerCase()} a partir de ${form.data ? form.data.split("-").reverse().join("/") : "—"}${form.pagamento === "pago" ? " · todas como pagas" : ""}`
+                      : "Uma única visita"}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {erroForm && <div className="aviso erro">{erroForm}</div>}
 

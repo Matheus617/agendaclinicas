@@ -330,6 +330,10 @@ input[type="color"].entrada { padding: 4px; height: 40px; cursor: pointer; }
 .grade-celula.ocupada strong { font-size: 13px; }
 .grade-celula.ocupada span { font-size: 11px; color: var(--texto-fraco); }
 .grade-celula.cont { border-bottom-color: transparent; }
+.grade-celula.ultima { background: color-mix(in srgb, var(--alerta, #d98a00) 14%, transparent); border-left-color: var(--alerta, #d98a00); }
+.selo-ultima { display: inline-block; margin-top: 2px; font-size: 10px; font-weight: 600; letter-spacing: .02em;
+  color: var(--alerta, #d98a00); border: 1px solid color-mix(in srgb, var(--alerta, #d98a00) 45%, transparent);
+  border-radius: 999px; padding: 1px 6px; }
 
 .kanban { display: grid; grid-template-columns: repeat(7, minmax(190px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 8px; }
 .kanban-col { background: var(--bg-2); border: 1px solid var(--borda); border-radius: 12px; padding: 10px; min-width: 190px; }
