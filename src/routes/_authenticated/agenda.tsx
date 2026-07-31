@@ -3,14 +3,26 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   carregarAgendaFn,
+  confirmarPagamento,
   moverEtapa,
   removerRegistro,
   salvarEspecialidade,
   salvarEspecialista,
+  salvarPaciente,
   salvarSala,
   salvarVisita,
 } from "@/lib/agenda.functions";
-import { ETAPAS, ETAPA_ROTULO, type AgendaDados, type Etapa, type Visita } from "@/lib/types";
+import {
+  ETAPAS,
+  ETAPA_ROTULO,
+  PAGAMENTOS,
+  PAGAMENTO_ROTULO,
+  type AgendaDados,
+  type Etapa,
+  type Paciente,
+  type PagamentoStatus,
+  type Visita,
+} from "@/lib/types";
 import { BotaoTema } from "@/components/BotaoTema";
 
 export const Route = createFileRoute("/_authenticated/agenda")({
@@ -87,6 +99,8 @@ type FormVisita = {
   origem: string;
   valor: string;
   observacoes: string;
+  pagamento: PagamentoStatus;
+  forma_pagamento: string;
 };
 
 const VAZIO: FormVisita = {
@@ -104,6 +118,8 @@ const VAZIO: FormVisita = {
   origem: "",
   valor: "",
   observacoes: "",
+  pagamento: "pendente",
+  forma_pagamento: "",
 };
 
 function Agenda() {
