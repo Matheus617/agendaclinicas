@@ -285,7 +285,7 @@ function Agenda() {
       <div className="filtros" style={{ marginBottom: 14 }}>
         {(["agenda", "fluxo", "cadastros"] as const).map((a) => (
           <button key={a} className={`chip ${aba === a ? "ativo" : ""}`} onClick={() => setAba(a)}>
-            {a === "agenda" ? "Agenda do dia" : a === "fluxo" ? "Fluxo de atendimento" : "Salas e especialistas"}
+            {a === "agenda" ? "Agenda do dia" : a === "fluxo" ? "Fluxo de atendimento" : "Cadastro de especialidades e especialistas"}
           </button>
         ))}
       </div>
