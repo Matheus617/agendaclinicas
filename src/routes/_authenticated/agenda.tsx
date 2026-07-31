@@ -415,10 +415,12 @@ function Agenda() {
                       );
                       if (v) {
                         const inicio = paraMin(v.hora_inicio!) === m;
+                        const ultima = inicio && semProxima(v);
                         return (
                           <button
                             key={c.id + m}
-                            className={`grade-celula ocupada ${inicio ? "inicio" : "cont"}`}
+                            className={`grade-celula ocupada ${inicio ? "inicio" : "cont"} ${ultima ? "ultima" : ""}`}
+                            title={ultima ? "Sem próximas visitas agendadas — ofereça um novo pacote" : undefined}
                             style={{ borderLeftColor: corEspecialidade(v.especialidade_id) }}
                             onClick={() => abrirEdicao(v)}
                           >
@@ -428,6 +430,7 @@ function Agenda() {
                                 <span>
                                   {v.hora_inicio}–{v.hora_fim} · {ETAPA_ROTULO[v.etapa]}
                                 </span>
+                                {ultima && <span className="selo-ultima">Última sessão · ofertar pacote</span>}
                               </>
                             )}
                           </button>
