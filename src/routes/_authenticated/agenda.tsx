@@ -687,6 +687,10 @@ function Agenda() {
           onPergunta={async (v) => { await fnPergunta({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onAnamnese={async (v) => { await fnAnamnese({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onRelatorio={async (v) => { await fnRelatorio({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onVincularModelos={async (v) => { await fnVincularModelos({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onArquivoEnviado={async (v) => { await fnRegistrarArquivo({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onAbrirArquivo={async (caminho) => (await fnAbrirArquivo({ data: { caminho } })).url}
+          onRemoverArquivo={async (v) => { await fnRemoverArquivo({ data: v }); await carregar(); }}
           onExcluir={excluir}
         />
       )}
@@ -697,6 +701,8 @@ function Agenda() {
           onEspecialidade={async (v) => { await fnEspecialidade({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onSala={async (v) => { await fnSala({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onEspecialista={async (v) => { await fnEspecialista({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onModelo={async (v) => { await fnModelo({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onPergunta={async (v) => { await fnPergunta({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onExcluir={excluir}
         />
       )}
