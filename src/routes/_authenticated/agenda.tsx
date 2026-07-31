@@ -12,6 +12,8 @@ import {
   salvarSala,
   salvarVisita,
 } from "@/lib/agenda.functions";
+import { meuContexto, listarUnidades } from "@/lib/conta.functions";
+import type { Contexto, Unidade } from "@/lib/types";
 import {
   ETAPAS,
   ETAPA_ROTULO,
@@ -159,6 +161,12 @@ function Agenda() {
   const fnEspecialista = useServerFn(salvarEspecialista);
   const fnPaciente = useServerFn(salvarPaciente);
   const fnPagamento = useServerFn(confirmarPagamento);
+  const fnContexto = useServerFn(meuContexto);
+  const fnUnidades = useServerFn(listarUnidades);
+
+  const [ctx, setCtx] = useState<Contexto | null>(null);
+  const [unidades, setUnidades] = useState<Unidade[]>([]);
+  const [unidadeSel, setUnidadeSel] = useState<string>("");
 
   const [aba, setAba] = useState<"agenda" | "fluxo" | "clientes" | "cadastros">("agenda");
   const [dia, setDia] = useState(hojeIso());
@@ -176,17 +184,34 @@ function Agenda() {
     try {
       const de = somarDias(dia, -60);
       const ate = somarDias(dia, 120);
-      setDados(await fnCarregar({ data: { de, ate } }));
+      setDados(await fnCarregar({ data: { de, ate, unidadeId: unidadeSel || null } }));
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível carregar a agenda.");
     } finally {
       setCarregando(false);
     }
-  }, [dia, fnCarregar]);
+  }, [dia, fnCarregar, unidadeSel]);
 
   useEffect(() => {
     void carregar();
   }, [carregar]);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const c = await fnContexto();
+        setCtx(c);
+        if (c.papel === "master") {
+          const lista = await fnUnidades();
+          const aprovadas = lista.filter((u) => u.status === "aprovada");
+          setUnidades(aprovadas);
+          setUnidadeSel((atual) => atual || c.unidade?.id || aprovadas[0]?.id || "");
+        }
+      } catch {
+        setCtx(null);
+      }
+    })();
+  }, [fnContexto, fnUnidades]);
 
   const especialistas = useMemo(
     () => (dados?.especialistas || []).filter((e) => e.ativo),
@@ -298,7 +323,7 @@ function Agenda() {
       let pacienteId = form.paciente_id || null;
       if (!pacienteId && qtd > 1) {
         const novo = await fnPaciente({
-          data: { nome: nomeNovo, telefone: telefoneNovo, idade: idadeNovo },
+          data: { nome: nomeNovo, telefone: telefoneNovo, idade: idadeNovo, unidadeId: unidadeSel || null },
         });
         pacienteId = novo.id;
       }
@@ -328,6 +353,7 @@ function Agenda() {
             observacoes,
             pagamento: pagamentoSessao,
             forma_pagamento: form.forma_pagamento.trim() || null,
+            unidadeId: unidadeSel || null,
           },
         });
       }
@@ -356,9 +382,26 @@ function Agenda() {
       <div className="topbar">
         <div>
           <div className="logo"><span className="bola" /> Agenda da clínica</div>
-          <div className="subtitulo">Do primeiro contato ao fechamento, com salas e especialistas</div>
+          <div className="subtitulo">
+            {ctx?.papel === "master"
+              ? `Administração geral · ${unidades.find((u) => u.id === unidadeSel)?.nome ?? "selecione a unidade"}`
+              : ctx?.unidade?.nome
+                ? `${ctx.unidade.nome} · do primeiro contato ao fechamento`
+                : "Do primeiro contato ao fechamento, com salas e especialistas"}
+          </div>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          {ctx?.papel === "master" && unidades.length > 0 && (
+            <select
+              value={unidadeSel}
+              onChange={(e) => setUnidadeSel(e.target.value)}
+              style={{ maxWidth: 220 }}
+            >
+              {unidades.map((u) => (
+                <option key={u.id} value={u.id}>{u.nome}</option>
+              ))}
+            </select>
+          )}
           <Link to="/dashboard" className="btn btn-fantasma">Painel</Link>
           <BotaoTema />
           <button className="btn btn-primario" onClick={() => abrirNova({})}>Nova visita</button>
@@ -529,7 +572,7 @@ function Agenda() {
         <Clientes
           dados={dados}
           onSalvarCliente={async (v) => {
-            await fnPaciente({ data: v });
+            await fnPaciente({ data: { ...v, unidadeId: unidadeSel || null } });
             await carregar();
           }}
           onPagamento={async (v) => {
@@ -547,9 +590,9 @@ function Agenda() {
       {aba === "cadastros" && dados && (
         <Cadastros
           dados={dados}
-          onEspecialidade={async (v) => { await fnEspecialidade({ data: v }); await carregar(); }}
-          onSala={async (v) => { await fnSala({ data: v }); await carregar(); }}
-          onEspecialista={async (v) => { await fnEspecialista({ data: v }); await carregar(); }}
+          onEspecialidade={async (v) => { await fnEspecialidade({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onSala={async (v) => { await fnSala({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onEspecialista={async (v) => { await fnEspecialista({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onExcluir={excluir}
         />
       )}
