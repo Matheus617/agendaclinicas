@@ -41,6 +41,111 @@ export type Database = {
         }
         Relationships: []
       }
+      especialidades: {
+        Row: {
+          cor: string
+          created_at: string
+          id: string
+          nome: string
+          unidade_id: string
+          updated_at: string
+        }
+        Insert: {
+          cor?: string
+          created_at?: string
+          id?: string
+          nome: string
+          unidade_id: string
+          updated_at?: string
+        }
+        Update: {
+          cor?: string
+          created_at?: string
+          id?: string
+          nome?: string
+          unidade_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "especialidades_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      especialistas: {
+        Row: {
+          ativo: boolean
+          contato: string | null
+          created_at: string
+          dias_semana: number[]
+          duracao_min: number
+          especialidade_id: string | null
+          hora_fim: string
+          hora_inicio: string
+          id: string
+          nome: string
+          sala_id: string | null
+          unidade_id: string
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          contato?: string | null
+          created_at?: string
+          dias_semana?: number[]
+          duracao_min?: number
+          especialidade_id?: string | null
+          hora_fim?: string
+          hora_inicio?: string
+          id?: string
+          nome: string
+          sala_id?: string | null
+          unidade_id: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          contato?: string | null
+          created_at?: string
+          dias_semana?: number[]
+          duracao_min?: number
+          especialidade_id?: string | null
+          hora_fim?: string
+          hora_inicio?: string
+          id?: string
+          nome?: string
+          sala_id?: string | null
+          unidade_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "especialistas_especialidade_id_fkey"
+            columns: ["especialidade_id"]
+            isOneToOne: false
+            referencedRelation: "especialidades"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "especialistas_sala_id_fkey"
+            columns: ["sala_id"]
+            isOneToOne: false
+            referencedRelation: "salas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "especialistas_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fontes: {
         Row: {
           aba: string
@@ -117,6 +222,50 @@ export type Database = {
           },
         ]
       }
+      pacientes: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          idade: string | null
+          nome: string
+          observacoes: string | null
+          telefone: string | null
+          unidade_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          idade?: string | null
+          nome: string
+          observacoes?: string | null
+          telefone?: string | null
+          unidade_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          idade?: string | null
+          nome?: string
+          observacoes?: string | null
+          telefone?: string | null
+          unidade_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pacientes_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       perfis: {
         Row: {
           created_at: string
@@ -145,6 +294,41 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "perfis_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      salas: {
+        Row: {
+          created_at: string
+          id: string
+          nome: string
+          observacao: string | null
+          unidade_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          nome: string
+          observacao?: string | null
+          unidade_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nome?: string
+          observacao?: string | null
+          unidade_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "salas_unidade_id_fkey"
             columns: ["unidade_id"]
             isOneToOne: false
             referencedRelation: "unidades"
@@ -199,6 +383,99 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      visitas: {
+        Row: {
+          created_at: string
+          criado_por: string | null
+          data: string | null
+          especialidade_id: string | null
+          especialista_id: string | null
+          etapa: string
+          hora_fim: string | null
+          hora_inicio: string | null
+          id: string
+          observacoes: string | null
+          origem: string | null
+          paciente_id: string | null
+          sala_id: string | null
+          unidade_id: string
+          updated_at: string
+          valor: number | null
+        }
+        Insert: {
+          created_at?: string
+          criado_por?: string | null
+          data?: string | null
+          especialidade_id?: string | null
+          especialista_id?: string | null
+          etapa?: string
+          hora_fim?: string | null
+          hora_inicio?: string | null
+          id?: string
+          observacoes?: string | null
+          origem?: string | null
+          paciente_id?: string | null
+          sala_id?: string | null
+          unidade_id: string
+          updated_at?: string
+          valor?: number | null
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string | null
+          data?: string | null
+          especialidade_id?: string | null
+          especialista_id?: string | null
+          etapa?: string
+          hora_fim?: string | null
+          hora_inicio?: string | null
+          id?: string
+          observacoes?: string | null
+          origem?: string | null
+          paciente_id?: string | null
+          sala_id?: string | null
+          unidade_id?: string
+          updated_at?: string
+          valor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visitas_especialidade_id_fkey"
+            columns: ["especialidade_id"]
+            isOneToOne: false
+            referencedRelation: "especialidades"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visitas_especialista_id_fkey"
+            columns: ["especialista_id"]
+            isOneToOne: false
+            referencedRelation: "especialistas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visitas_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visitas_sala_id_fkey"
+            columns: ["sala_id"]
+            isOneToOne: false
+            referencedRelation: "salas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visitas_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
