@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
@@ -378,6 +378,7 @@ function Dashboard() {
                 ))}
             </select>
           )}
+          <Link to="/agenda" className="btn btn-primario">Agenda interna</Link>
           <span className="status-sync">
             {carregando ? "Atualizando..." : ultimaSync ? `Atualizado às ${ultimaSync}` : ""}
           </span>
