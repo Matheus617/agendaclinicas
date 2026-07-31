@@ -12,6 +12,8 @@ import {
   salvarSala,
   salvarVisita,
 } from "@/lib/agenda.functions";
+import { meuContexto, listarUnidades } from "@/lib/conta.functions";
+import type { Contexto, Unidade } from "@/lib/types";
 import {
   ETAPAS,
   ETAPA_ROTULO,
@@ -159,6 +161,12 @@ function Agenda() {
   const fnEspecialista = useServerFn(salvarEspecialista);
   const fnPaciente = useServerFn(salvarPaciente);
   const fnPagamento = useServerFn(confirmarPagamento);
+  const fnContexto = useServerFn(meuContexto);
+  const fnUnidades = useServerFn(listarUnidades);
+
+  const [ctx, setCtx] = useState<Contexto | null>(null);
+  const [unidades, setUnidades] = useState<Unidade[]>([]);
+  const [unidadeSel, setUnidadeSel] = useState<string>("");
 
   const [aba, setAba] = useState<"agenda" | "fluxo" | "clientes" | "cadastros">("agenda");
   const [dia, setDia] = useState(hojeIso());
@@ -176,17 +184,34 @@ function Agenda() {
     try {
       const de = somarDias(dia, -60);
       const ate = somarDias(dia, 120);
-      setDados(await fnCarregar({ data: { de, ate } }));
+      setDados(await fnCarregar({ data: { de, ate, unidadeId: unidadeSel || null } }));
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível carregar a agenda.");
     } finally {
       setCarregando(false);
     }
-  }, [dia, fnCarregar]);
+  }, [dia, fnCarregar, unidadeSel]);
 
   useEffect(() => {
     void carregar();
   }, [carregar]);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const c = await fnContexto();
+        setCtx(c);
+        if (c.papel === "master") {
+          const lista = await fnUnidades();
+          const aprovadas = lista.filter((u) => u.status === "aprovada");
+          setUnidades(aprovadas);
+          setUnidadeSel((atual) => atual || c.unidade?.id || aprovadas[0]?.id || "");
+        }
+      } catch {
+        setCtx(null);
+      }
+    })();
+  }, [fnContexto, fnUnidades]);
 
   const especialistas = useMemo(
     () => (dados?.especialistas || []).filter((e) => e.ativo),
