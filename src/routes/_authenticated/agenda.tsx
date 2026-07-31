@@ -601,6 +601,30 @@ function Agenda() {
               <textarea className="entrada" rows={2} value={form.observacoes} onChange={(e) => setForm({ ...form, observacoes: e.target.value })} />
             </div>
 
+            <div className="form-linha">
+              <div className="campo">
+                <label>Pagamento</label>
+                <select
+                  className="entrada"
+                  value={form.pagamento}
+                  onChange={(e) => setForm({ ...form, pagamento: e.target.value as PagamentoStatus })}
+                >
+                  {PAGAMENTOS.map((p) => (
+                    <option key={p} value={p}>{PAGAMENTO_ROTULO[p]}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="campo">
+                <label>Forma de pagamento</label>
+                <input
+                  className="entrada"
+                  placeholder="Pix, cartão, plano de sessões…"
+                  value={form.forma_pagamento}
+                  onChange={(e) => setForm({ ...form, forma_pagamento: e.target.value })}
+                />
+              </div>
+            </div>
+
             {erroForm && <div className="aviso erro">{erroForm}</div>}
 
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 12 }}>
