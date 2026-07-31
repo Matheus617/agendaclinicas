@@ -624,10 +624,6 @@ function Agenda() {
                 <label>Origem do contato</label>
                 <input className="entrada" placeholder="Instagram, indicação…" value={form.origem} onChange={(e) => setForm({ ...form, origem: e.target.value })} />
               </div>
-              <div className="campo">
-                <label>Valor (R$)</label>
-                <input className="entrada" inputMode="decimal" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} />
-              </div>
             </div>
 
             <div className="campo">
@@ -636,6 +632,10 @@ function Agenda() {
             </div>
 
             <div className="form-linha">
+              <div className="campo">
+                <label>Valor por sessão (R$)</label>
+                <input className="entrada" inputMode="decimal" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} />
+              </div>
               <div className="campo">
                 <label>Pagamento</label>
                 <select
@@ -658,6 +658,42 @@ function Agenda() {
                 />
               </div>
             </div>
+
+            {!form.id && (
+              <div className="form-linha">
+                <div className="campo">
+                  <label>Agendamento automático</label>
+                  <select
+                    className="entrada"
+                    value={form.recorrencia}
+                    onChange={(e) => setForm({ ...form, recorrencia: e.target.value as "" | Recorrencia })}
+                  >
+                    <option value="">Somente esta sessão</option>
+                    {(Object.keys(RECORRENCIAS) as Recorrencia[]).map((r) => (
+                      <option key={r} value={r}>{RECORRENCIAS[r].rotulo}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="campo">
+                  <label>Sessões adquiridas</label>
+                  <input
+                    className="entrada"
+                    inputMode="numeric"
+                    disabled={!form.recorrencia}
+                    value={form.sessoes}
+                    onChange={(e) => setForm({ ...form, sessoes: e.target.value.replace(/\D/g, "") })}
+                  />
+                </div>
+                <div className="campo">
+                  <label>Resumo</label>
+                  <div className="entrada" style={{ display: "flex", alignItems: "center", fontSize: 12 }}>
+                    {form.recorrencia
+                      ? `${Math.max(1, Number(form.sessoes) || 1)} sessões ${RECORRENCIAS[form.recorrencia as Recorrencia].rotulo.toLowerCase()} a partir de ${form.data ? form.data.split("-").reverse().join("/") : "—"}${form.pagamento === "pago" ? " · todas como pagas" : ""}`
+                      : "Uma única visita"}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {erroForm && <div className="aviso erro">{erroForm}</div>}
 
