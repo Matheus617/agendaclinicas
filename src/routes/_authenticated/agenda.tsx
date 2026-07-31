@@ -799,9 +799,11 @@ function HistoricoCliente({
   const ultima = historico.find((v) => v.data && v.data < hojeIso());
 
   return (
-    <div style={{ marginTop: 14, borderTop: "1px solid var(--borda)", paddingTop: 12 }}>
-      <h4 style={{ margin: "0 0 8px" }}>Histórico de {cliente.nome}</h4>
-      <div className="cartoes">
+    <details style={{ marginTop: 14, borderTop: "1px solid var(--borda)", paddingTop: 12 }}>
+      <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+        Histórico de {cliente.nome} · {historico.length} visita{historico.length === 1 ? "" : "s"} · em aberto {moeda(pendente)}
+      </summary>
+      <div className="cartoes" style={{ marginTop: 10 }}>
         <div className="cartao"><span>Visitas</span><strong>{historico.length}</strong></div>
         <div className="cartao"><span>Realizadas</span><strong>{realizadas}{cliente.sessoes_contratadas ? ` / ${cliente.sessoes_contratadas}` : ""}</strong></div>
         <div className="cartao"><span>Próximas</span><strong>{futuras}</strong></div>
@@ -837,7 +839,7 @@ function HistoricoCliente({
         ))}
         {historico.length === 0 && <div className="aviso vazio">Nenhuma visita registrada para este cliente.</div>}
       </div>
-    </div>
+    </details>
   );
 }
 
