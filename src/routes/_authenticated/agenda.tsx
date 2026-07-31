@@ -11,7 +11,11 @@ import {
   salvarPaciente,
   salvarSala,
   salvarVisita,
+  salvarPerguntaAnamnese,
+  salvarAnamnese,
+  salvarRelatorioSessao,
 } from "@/lib/agenda.functions";
+import { exportarProntuarioPdf } from "@/lib/pdfCliente";
 import { meuContexto, listarUnidades } from "@/lib/conta.functions";
 import type { Contexto, Unidade } from "@/lib/types";
 import {
@@ -161,6 +165,9 @@ function Agenda() {
   const fnEspecialista = useServerFn(salvarEspecialista);
   const fnPaciente = useServerFn(salvarPaciente);
   const fnPagamento = useServerFn(confirmarPagamento);
+  const fnPergunta = useServerFn(salvarPerguntaAnamnese);
+  const fnAnamnese = useServerFn(salvarAnamnese);
+  const fnRelatorio = useServerFn(salvarRelatorioSessao);
   const fnContexto = useServerFn(meuContexto);
   const fnUnidades = useServerFn(listarUnidades);
 
@@ -399,7 +406,17 @@ function Agenda() {
     await carregar();
   }
 
-  async function excluir(tabela: "visitas" | "pacientes" | "salas" | "especialistas" | "especialidades", id: string) {
+  async function excluir(
+    tabela:
+      | "visitas"
+      | "pacientes"
+      | "salas"
+      | "especialistas"
+      | "especialidades"
+      | "anamnese_perguntas"
+      | "relatorios_sessao",
+    id: string,
+  ) {
     if (!confirm("Remover este registro?")) return;
     await fnRemover({ data: { tabela, id } });
     await carregar();
@@ -655,6 +672,10 @@ function Agenda() {
             abrirNova({ paciente_id: pacienteId });
           }}
           onAbrirVisita={abrirEdicao}
+          onPergunta={async (v) => { await fnPergunta({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onAnamnese={async (v) => { await fnAnamnese({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onRelatorio={async (v) => { await fnRelatorio({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onExcluir={excluir}
         />
       )}
 
