@@ -132,17 +132,11 @@ function Dashboard() {
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const carregarFontes = useCallback(async () => {
-    const dados = await fnListar({ data: { unidadeId: unidadeSel || null } });
-    setFontes(dados);
-  }, [fnListar, unidadeSel]);
-
   const sincronizarAgora = useCallback(async () => {
     setCarregando(true);
     try {
       const dados: SyncResposta = await fnSync({ data: { unidadeId: unidadeSel || null } });
       setAgendamentos(dados.agendamentos || []);
-      setErros(dados.erros || []);
       setUltimaSync(new Date(dados.syncedAt).toLocaleTimeString("pt-BR"));
     } catch {
       // silencioso
@@ -151,16 +145,11 @@ function Dashboard() {
     }
   }, [fnSync, unidadeSel]);
 
-  const atualizarTudo = useCallback(async () => {
-    await carregarFontes();
-    await sincronizarAgora();
-  }, [carregarFontes, sincronizarAgora]);
-
   useEffect(() => {
-    atualizarTudo();
+    void sincronizarAgora();
     timerRef.current = setInterval(sincronizarAgora, INTERVALO_MS);
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [atualizarTudo, sincronizarAgora]);
+  }, [sincronizarAgora]);
 
   const carregarContexto = useCallback(async () => {
     const c = await fnContexto();
@@ -188,37 +177,6 @@ function Dashboard() {
     } catch (err) {
       setErroUnidade(err instanceof Error ? err.message : "Não foi possível enviar o cadastro.");
     }
-  }
-
-  async function adicionarUnidade(e: React.FormEvent) {
-    e.preventDefault();
-    setErroForm("");
-    setSalvando(true);
-    try {
-      if (ehLinkGoogleCalendar(url)) {
-        if (!normalizarLinkAgenda(url)) {
-          throw new Error(
-            "Não consegui ler esse link do Google Agenda. Use o link público .ics ou o endereço algo@group.calendar.google.com.",
-          );
-        }
-        await fnAgenda({
-          data: { calendarId: url, nome: nome || "Agenda Google", unidadeId: unidadeSel || null },
-        });
-      } else {
-        await fnAdd({ data: { nome, url, aba, unidadeId: unidadeSel || null } });
-      }
-      setNome(""); setUrl(""); setAba("");
-      await atualizarTudo();
-    } catch (e) {
-      setErroForm(e instanceof Error ? e.message : "Não foi possível cadastrar.");
-    } finally {
-      setSalvando(false);
-    }
-  }
-
-  async function removerUnidade(id: string) {
-    await fnRem({ data: { id } });
-    await atualizarTudo();
   }
 
   async function sair() {
