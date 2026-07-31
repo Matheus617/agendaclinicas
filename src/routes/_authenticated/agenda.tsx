@@ -63,6 +63,14 @@ function paraHora(min: number) {
   return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 }
 
+function mascaraWhatsapp(valor: string) {
+  const d = valor.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 2) return d;
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
 type FormVisita = {
   id?: string;
   paciente_id: string;
@@ -437,8 +445,16 @@ function Agenda() {
                   <input className="entrada" value={form.nomeNovo} onChange={(e) => setForm({ ...form, nomeNovo: e.target.value })} />
                 </div>
                 <div className="campo">
-                  <label>Telefone</label>
-                  <input className="entrada" value={form.telefoneNovo} onChange={(e) => setForm({ ...form, telefoneNovo: e.target.value })} />
+                  <label>Telefone WhatsApp</label>
+                  <input
+                    className="entrada"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={16}
+                    placeholder="(11) 91234-5678"
+                    value={form.telefoneNovo}
+                    onChange={(e) => setForm({ ...form, telefoneNovo: mascaraWhatsapp(e.target.value) })}
+                  />
                 </div>
                 <div className="campo">
                   <label>Idade</label>
