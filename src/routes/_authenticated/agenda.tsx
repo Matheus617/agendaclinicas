@@ -721,6 +721,22 @@ function Agenda() {
                   Excluir
                 </button>
               )}
+              {form.id && form.paciente_id && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() =>
+                    abrirNova({
+                      paciente_id: form.paciente_id,
+                      especialista_id: form.especialista_id,
+                      sala_id: form.sala_id,
+                      especialidade_id: form.especialidade_id,
+                    })
+                  }
+                >
+                  Nova visita para este cliente
+                </button>
+              )}
               <button type="button" className="btn btn-fantasma" onClick={() => setForm(null)}>Cancelar</button>
               <button type="submit" className="btn btn-primario" disabled={salvando}>
                 {salvando ? "Salvando…" : "Salvar visita"}
