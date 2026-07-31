@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
-import type { Agendamento, Fonte, SyncResposta } from "@/lib/types";
+import type { Agendamento, SyncResposta } from "@/lib/types";
 import {
   filtrarPorPeriodo,
   contarHoje,
@@ -16,12 +16,8 @@ import {
   type Periodo,
   type Modo,
 } from "@/lib/dates";
-import { listarFontes, adicionarFonte, removerFonte } from "@/lib/fontes.functions";
-import { salvarAgendaGoogle } from "@/lib/google.functions";
-import { ehLinkGoogleCalendar, normalizarLinkAgenda } from "@/lib/ics";
-import { sincronizar } from "@/lib/sync.functions";
+import { carregarPainel } from "@/lib/painel.functions";
 import { meuContexto, registrarUnidade, listarUnidades } from "@/lib/conta.functions";
-import { PainelGoogle } from "@/components/PainelGoogle";
 import { PainelUnidades } from "@/components/PainelUnidades";
 import { BotaoTema } from "@/components/BotaoTema";
 import type { Contexto, Unidade } from "@/lib/types";
@@ -70,11 +66,7 @@ const INTERVALO_MS = 5 * 60 * 1000;
 
 function Dashboard() {
   const navigate = useNavigate();
-  const fnListar = useServerFn(listarFontes);
-  const fnAdd = useServerFn(adicionarFonte);
-  const fnAgenda = useServerFn(salvarAgendaGoogle);
-  const fnRem = useServerFn(removerFonte);
-  const fnSync = useServerFn(sincronizar);
+  const fnSync = useServerFn(carregarPainel);
   const fnContexto = useServerFn(meuContexto);
   const fnRegistrar = useServerFn(registrarUnidade);
   const fnUnidades = useServerFn(listarUnidades);
@@ -85,19 +77,11 @@ function Dashboard() {
   const [nomeNovaUnidade, setNomeNovaUnidade] = useState("");
   const [erroUnidade, setErroUnidade] = useState("");
 
-  const [fontes, setFontes] = useState<Fonte[]>([]);
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
-  const [erros, setErros] = useState<{ unidade: string; erro: string }[]>([]);
   const [modo, setModo] = useState<Modo>("agendamentos");
   const [periodo, setPeriodo] = useState<Periodo>("hoje");
   const [carregando, setCarregando] = useState(false);
   const [ultimaSync, setUltimaSync] = useState("");
-
-  const [nome, setNome] = useState("");
-  const [url, setUrl] = useState("");
-  const [aba, setAba] = useState("");
-  const [erroForm, setErroForm] = useState("");
-  const [salvando, setSalvando] = useState(false);
 
   const [exportarAberto, setExportarAberto] = useState(false);
   const [expDe, setExpDe] = useState("");
@@ -148,17 +132,11 @@ function Dashboard() {
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const carregarFontes = useCallback(async () => {
-    const dados = await fnListar({ data: { unidadeId: unidadeSel || null } });
-    setFontes(dados);
-  }, [fnListar, unidadeSel]);
-
   const sincronizarAgora = useCallback(async () => {
     setCarregando(true);
     try {
       const dados: SyncResposta = await fnSync({ data: { unidadeId: unidadeSel || null } });
       setAgendamentos(dados.agendamentos || []);
-      setErros(dados.erros || []);
       setUltimaSync(new Date(dados.syncedAt).toLocaleTimeString("pt-BR"));
     } catch {
       // silencioso
@@ -167,16 +145,11 @@ function Dashboard() {
     }
   }, [fnSync, unidadeSel]);
 
-  const atualizarTudo = useCallback(async () => {
-    await carregarFontes();
-    await sincronizarAgora();
-  }, [carregarFontes, sincronizarAgora]);
-
   useEffect(() => {
-    atualizarTudo();
+    void sincronizarAgora();
     timerRef.current = setInterval(sincronizarAgora, INTERVALO_MS);
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [atualizarTudo, sincronizarAgora]);
+  }, [sincronizarAgora]);
 
   const carregarContexto = useCallback(async () => {
     const c = await fnContexto();
@@ -204,37 +177,6 @@ function Dashboard() {
     } catch (err) {
       setErroUnidade(err instanceof Error ? err.message : "Não foi possível enviar o cadastro.");
     }
-  }
-
-  async function adicionarUnidade(e: React.FormEvent) {
-    e.preventDefault();
-    setErroForm("");
-    setSalvando(true);
-    try {
-      if (ehLinkGoogleCalendar(url)) {
-        if (!normalizarLinkAgenda(url)) {
-          throw new Error(
-            "Não consegui ler esse link do Google Agenda. Use o link público .ics ou o endereço algo@group.calendar.google.com.",
-          );
-        }
-        await fnAgenda({
-          data: { calendarId: url, nome: nome || "Agenda Google", unidadeId: unidadeSel || null },
-        });
-      } else {
-        await fnAdd({ data: { nome, url, aba, unidadeId: unidadeSel || null } });
-      }
-      setNome(""); setUrl(""); setAba("");
-      await atualizarTudo();
-    } catch (e) {
-      setErroForm(e instanceof Error ? e.message : "Não foi possível cadastrar.");
-    } finally {
-      setSalvando(false);
-    }
-  }
-
-  async function removerUnidade(id: string) {
-    await fnRem({ data: { id } });
-    await atualizarTudo();
   }
 
   async function sair() {
@@ -389,15 +331,6 @@ function Dashboard() {
           <button className="btn btn-fantasma" onClick={sair}>Sair</button>
         </div>
       </div>
-
-      {erros.length > 0 && (
-        <div className="aviso erro">
-          Não consegui ler {erros.length} planilha(s):
-          <ul style={{ margin: "6px 0 0 18px" }}>
-            {erros.map((e, i) => (<li key={i}><strong>{e.unidade}:</strong> {e.erro}</li>))}
-          </ul>
-        </div>
-      )}
 
       <div className="resumo-hoje">
         <div className="resumo-item">
@@ -598,49 +531,6 @@ function Dashboard() {
         )}
       </div>
 
-      <div className="painel">
-        <h3>Planilhas (fontes CSV)</h3>
-        <form onSubmit={adicionarUnidade} className="form-linha">
-          <div className="campo">
-            <label>Nome da unidade</label>
-            <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: Unidade Centro" />
-          </div>
-          <div className="campo">
-            <label>Link CSV publicado</label>
-            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.google.com/.../pub?...&output=csv" />
-          </div>
-          <div className="campo">
-            <label>Nome da aba</label>
-            <input type="text" value={aba} onChange={(e) => setAba(e.target.value)} placeholder="Ex: Agendamentos" />
-          </div>
-          <button type="submit" className="btn btn-primario" disabled={salvando}>
-            {salvando ? "Salvando..." : "Adicionar"}
-          </button>
-        </form>
-        {erroForm && <div className="aviso erro">{erroForm}</div>}
-
-        <div className="lista-fontes">
-          {fontes.length === 0 ? (
-            <div className="aviso vazio">
-              Nenhuma unidade cadastrada ainda. Adicione o link CSV publicado de cada planilha acima.
-            </div>
-          ) : (
-            fontes.map((f) => (
-              <div key={f.id} className="fonte-item">
-                <div className="info">
-                  <div className="nome">
-                    {f.nome} {f.aba && <span style={{ color: "var(--texto-fraco)", fontWeight: 400 }}>· aba: {f.aba}</span>}
-                  </div>
-                  <div className="url">{f.url}</div>
-                </div>
-                <button className="btn btn-perigo" onClick={() => removerUnidade(f.id)}>Remover</button>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-
-      <PainelGoogle aoMudar={sincronizarAgora} />
       {ctx?.papel === "master" && <PainelUnidades aoMudar={carregarContexto} />}
     </div>
   );
