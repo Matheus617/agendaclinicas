@@ -41,7 +41,7 @@ export async function carregarAgenda(
     supabase
       .from("especialistas")
       .select(
-        "id, nome, contato, especialidade_id, sala_id, dias_semana, hora_inicio, hora_fim, duracao_min, ativo",
+        "id, nome, contato, especialidade_id, especialidade_ids, sala_id, dias_semana, hora_inicio, hora_fim, duracao_min, ativo",
       )
       .eq("unidade_id", unidadeId)
       .order("nome"),
