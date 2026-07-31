@@ -263,6 +263,7 @@ function Agenda() {
       forma_pagamento: v.forma_pagamento || "",
       recorrencia: "",
       sessoes: "1",
+      cobranca: "pacote",
     });
   }
 
@@ -304,6 +305,11 @@ function Agenda() {
       const passo = repetir ? RECORRENCIAS[form.recorrencia as Recorrencia].passo : null;
       for (let i = 0; i < qtd; i++) {
         const dataSessao = passo ? passo(form.data, i) : form.data;
+        let pagamentoSessao = form.pagamento;
+        if (repetir && form.pagamento === "pago") {
+          if (form.cobranca === "sessao") pagamentoSessao = "pendente";
+          else if (form.cobranca === "primeira" && i > 0) pagamentoSessao = "pendente";
+        }
         await fnVisita({
           data: {
             id: i === 0 ? form.id : undefined,
@@ -320,7 +326,7 @@ function Agenda() {
             origem: form.origem.trim() || null,
             valor: Number(valor),
             observacoes,
-            pagamento: form.pagamento,
+            pagamento: pagamentoSessao,
             forma_pagamento: form.forma_pagamento.trim() || null,
           },
         });
