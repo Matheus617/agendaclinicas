@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
-import type { Agendamento, Fonte, SyncResposta } from "@/lib/types";
+import type { Agendamento, SyncResposta } from "@/lib/types";
 import {
   filtrarPorPeriodo,
   contarHoje,
@@ -16,12 +16,8 @@ import {
   type Periodo,
   type Modo,
 } from "@/lib/dates";
-import { listarFontes, adicionarFonte, removerFonte } from "@/lib/fontes.functions";
-import { salvarAgendaGoogle } from "@/lib/google.functions";
-import { ehLinkGoogleCalendar, normalizarLinkAgenda } from "@/lib/ics";
-import { sincronizar } from "@/lib/sync.functions";
+import { carregarPainel } from "@/lib/painel.functions";
 import { meuContexto, registrarUnidade, listarUnidades } from "@/lib/conta.functions";
-import { PainelGoogle } from "@/components/PainelGoogle";
 import { PainelUnidades } from "@/components/PainelUnidades";
 import { BotaoTema } from "@/components/BotaoTema";
 import type { Contexto, Unidade } from "@/lib/types";
@@ -70,11 +66,7 @@ const INTERVALO_MS = 5 * 60 * 1000;
 
 function Dashboard() {
   const navigate = useNavigate();
-  const fnListar = useServerFn(listarFontes);
-  const fnAdd = useServerFn(adicionarFonte);
-  const fnAgenda = useServerFn(salvarAgendaGoogle);
-  const fnRem = useServerFn(removerFonte);
-  const fnSync = useServerFn(sincronizar);
+  const fnSync = useServerFn(carregarPainel);
   const fnContexto = useServerFn(meuContexto);
   const fnRegistrar = useServerFn(registrarUnidade);
   const fnUnidades = useServerFn(listarUnidades);
@@ -85,19 +77,11 @@ function Dashboard() {
   const [nomeNovaUnidade, setNomeNovaUnidade] = useState("");
   const [erroUnidade, setErroUnidade] = useState("");
 
-  const [fontes, setFontes] = useState<Fonte[]>([]);
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
-  const [erros, setErros] = useState<{ unidade: string; erro: string }[]>([]);
   const [modo, setModo] = useState<Modo>("agendamentos");
   const [periodo, setPeriodo] = useState<Periodo>("hoje");
   const [carregando, setCarregando] = useState(false);
   const [ultimaSync, setUltimaSync] = useState("");
-
-  const [nome, setNome] = useState("");
-  const [url, setUrl] = useState("");
-  const [aba, setAba] = useState("");
-  const [erroForm, setErroForm] = useState("");
-  const [salvando, setSalvando] = useState(false);
 
   const [exportarAberto, setExportarAberto] = useState(false);
   const [expDe, setExpDe] = useState("");
