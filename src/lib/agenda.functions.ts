@@ -52,6 +52,7 @@ export const salvarEspecialista = createServerFn({ method: "POST" })
       nome: string;
       contato?: string;
       especialidade_id?: string | null;
+      especialidade_ids?: string[];
       sala_id?: string | null;
       dias_semana: number[];
       hora_inicio: string;
@@ -67,12 +68,14 @@ export const salvarEspecialista = createServerFn({ method: "POST" })
     const nome = data.nome.trim();
     if (nome.length < 2) throw new Error("Informe o nome do especialista.");
     if (data.hora_fim <= data.hora_inicio) throw new Error("O horário final deve ser maior que o inicial.");
+    const listaEsp = (data.especialidade_ids || []).filter(Boolean);
     const { error } = await context.supabase.from("especialistas").upsert({
       id: data.id,
       unidade_id,
       nome,
       contato: data.contato || null,
-      especialidade_id: data.especialidade_id || null,
+      especialidade_id: listaEsp[0] || data.especialidade_id || null,
+      especialidade_ids: listaEsp,
       sala_id: data.sala_id || null,
       dias_semana: data.dias_semana,
       hora_inicio: data.hora_inicio,

@@ -62,6 +62,7 @@ export type Especialista = {
   nome: string;
   contato: string | null;
   especialidade_id: string | null;
+  especialidade_ids: string[];
   sala_id: string | null;
   dias_semana: number[];
   hora_inicio: string;

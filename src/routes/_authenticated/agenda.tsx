@@ -1141,6 +1141,7 @@ function Cadastros({
     nome: string;
     contato?: string;
     especialidade_id?: string | null;
+    especialidade_ids?: string[];
     sala_id?: string | null;
     dias_semana: number[];
     hora_inicio: string;
@@ -1158,7 +1159,7 @@ function Cadastros({
   const [pro, setPro] = useState({
     nome: "",
     contato: "",
-    especialidade_id: "",
+    especialidades: [] as string[],
     sala_id: "",
     dias: [1, 2, 3, 4, 5],
     hora_inicio: "08:00",
@@ -1234,11 +1235,27 @@ function Cadastros({
           <div className="campo"><label>Nome</label><input className="entrada" value={pro.nome} onChange={(e) => setPro({ ...pro, nome: e.target.value })} /></div>
           <div className="campo"><label>Contato</label><input className="entrada" value={pro.contato} onChange={(e) => setPro({ ...pro, contato: e.target.value })} /></div>
           <div className="campo">
-            <label>Especialidade</label>
-            <select className="entrada" value={pro.especialidade_id} onChange={(e) => setPro({ ...pro, especialidade_id: e.target.value })}>
-              <option value="">—</option>
-              {dados.especialidades.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
-            </select>
+            <label>Especialidades</label>
+            <div className="dias">
+              {dados.especialidades.map((x) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  className={`chip ${pro.especialidades.includes(x.id) ? "ativo" : ""}`}
+                  onClick={() =>
+                    setPro({
+                      ...pro,
+                      especialidades: pro.especialidades.includes(x.id)
+                        ? pro.especialidades.filter((y) => y !== x.id)
+                        : [...pro.especialidades, x.id],
+                    })
+                  }
+                >
+                  {x.nome}
+                </button>
+              ))}
+              {dados.especialidades.length === 0 && <span className="url">Cadastre uma especialidade primeiro.</span>}
+            </div>
           </div>
           <div className="campo">
             <label>Sala padrão</label>
@@ -1273,7 +1290,8 @@ function Cadastros({
                 id: proId || undefined,
                 nome: pro.nome,
                 contato: pro.contato,
-                especialidade_id: pro.especialidade_id || null,
+                especialidade_id: pro.especialidades[0] || null,
+                especialidade_ids: pro.especialidades,
                 sala_id: pro.sala_id || null,
                 dias_semana: pro.dias,
                 hora_inicio: pro.hora_inicio,
@@ -1296,7 +1314,10 @@ function Cadastros({
               <div className="info">
                 <div className="nome">{p.nome}</div>
                 <div className="url">
-                  {dados.especialidades.find((x) => x.id === p.especialidade_id)?.nome || "sem especialidade"} ·{" "}
+                  {(p.especialidade_ids?.length ? p.especialidade_ids : [p.especialidade_id])
+                    .map((id) => dados.especialidades.find((x) => x.id === id)?.nome)
+                    .filter(Boolean)
+                    .join(", ") || "sem especialidade"} ·{" "}
                   {dados.salas.find((x) => x.id === p.sala_id)?.nome || "sem sala"} ·{" "}
                   {p.dias_semana.map((d) => DIAS[d]).join(", ")} · {p.hora_inicio}–{p.hora_fim} · {p.duracao_min}min
                 </div>
@@ -1307,7 +1328,11 @@ function Cadastros({
                   setPro({
                     nome: p.nome,
                     contato: p.contato || "",
-                    especialidade_id: p.especialidade_id || "",
+                    especialidades: (p.especialidade_ids?.length
+                      ? p.especialidade_ids
+                      : p.especialidade_id
+                        ? [p.especialidade_id]
+                        : []),
                     sala_id: p.sala_id || "",
                     dias: p.dias_semana,
                     hora_inicio: p.hora_inicio,

@@ -84,6 +84,7 @@ export type Database = {
           dias_semana: number[]
           duracao_min: number
           especialidade_id: string | null
+          especialidade_ids: string[]
           hora_fim: string
           hora_inicio: string
           id: string
@@ -99,6 +100,7 @@ export type Database = {
           dias_semana?: number[]
           duracao_min?: number
           especialidade_id?: string | null
+          especialidade_ids?: string[]
           hora_fim?: string
           hora_inicio?: string
           id?: string
@@ -114,6 +116,7 @@ export type Database = {
           dias_semana?: number[]
           duracao_min?: number
           especialidade_id?: string | null
+          especialidade_ids?: string[]
           hora_fim?: string
           hora_inicio?: string
           id?: string
