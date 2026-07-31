@@ -352,3 +352,11 @@ input[type="color"].entrada { padding: 4px; height: 40px; cursor: pointer; }
 @media (max-width: 780px) {
   .kanban { grid-template-columns: repeat(7, 82vw); }
 }
+
+/* Portfólio do cliente */
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.cartao { background: var(--bg-2); border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px; }
+.cartao span { font-size: 11px; color: var(--texto-fraco); text-transform: uppercase; letter-spacing: .04em; }
+.cartao strong { font-size: 18px; }
+button.fonte-item { font: inherit; color: inherit; }
+.fonte-item.ativo { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento) inset; }
