@@ -221,12 +221,40 @@ function Agenda() {
     () => especialistas.filter((e) => e.dias_semana.includes(diaSemana(dia))),
     [especialistas, dia],
   );
-  const colunas = doDia.length ? doDia : especialistas;
-
   const visitasDoDia = useMemo(
     () => (dados?.visitas || []).filter((v) => v.data === dia && v.hora_inicio),
     [dados, dia],
   );
+
+  const colunas = useMemo(() => {
+    const base = doDia.length ? doDia : especialistas;
+    const atende = (e: (typeof base)[number], espId: string) =>
+      (e.especialidade_ids?.length ? e.especialidade_ids : [e.especialidade_id]).includes(espId);
+    const cols = (dados?.especialidades || []).map((esp) => {
+      const profs = base.filter((e) => atende(e, esp.id));
+      return {
+        id: esp.id,
+        nome: esp.nome,
+        cor: esp.cor,
+        profissionais: profs.map((p) => p.nome),
+        hora_inicio: profs.length ? profs.map((p) => p.hora_inicio).sort()[0] : "08:00",
+        hora_fim: profs.length ? profs.map((p) => p.hora_fim).sort().slice(-1)[0] : "20:00",
+        duracao_min: profs.length ? Math.min(...profs.map((p) => p.duracao_min)) : 30,
+      };
+    });
+    if (visitasDoDia.some((v) => !v.especialidade_id)) {
+      cols.push({
+        id: "",
+        nome: "Sem especialidade",
+        cor: "var(--acento)",
+        profissionais: [],
+        hora_inicio: "08:00",
+        hora_fim: "20:00",
+        duracao_min: 30,
+      });
+    }
+    return cols;
+  }, [dados, doDia, especialistas, visitasDoDia]);
 
   const slots = useMemo(() => {
     if (!colunas.length) return [] as number[];
@@ -437,7 +465,7 @@ function Agenda() {
           {carregando && <div className="aviso vazio">Carregando agenda…</div>}
           {!carregando && colunas.length === 0 && (
             <div className="aviso vazio">
-              Cadastre ao menos um especialista em “Salas e especialistas” para abrir a grade de horários.
+              Cadastre ao menos uma especialidade em “Cadastro de especialidades e especialistas” para abrir a grade de horários.
             </div>
           )}
 
@@ -453,12 +481,12 @@ function Agenda() {
                   <span>Resumo do dia · {visitasDoDia.length} visita(s)</span>
                 </div>
                 {colunas.map((c) => (
-                  <div key={c.id} className="grade-cab">
+                  <div key={c.id || "sem"} className="grade-cab">
                     <strong>{c.nome}</strong>
                     <span>
-                      {dados?.especialidades.find((e) => e.id === c.especialidade_id)?.nome || "Sem especialidade"}
-                      {" · "}
-                      {dados?.salas.find((s) => s.id === c.sala_id)?.nome || "sem sala"}
+                      {c.profissionais.length
+                        ? c.profissionais.join(", ")
+                        : "sem especialista vinculado"}
                     </span>
                   </div>
                 ))}
@@ -507,7 +535,7 @@ function Agenda() {
                       const dentro = m >= paraMin(c.hora_inicio) && m < paraMin(c.hora_fim);
                       const v = visitasDoDia.find(
                         (x) =>
-                          x.especialista_id === c.id &&
+                          (x.especialidade_id || "") === c.id &&
                           x.hora_inicio &&
                           paraMin(x.hora_inicio) <= m &&
                           m < paraMin(x.hora_fim || x.hora_inicio),
@@ -520,10 +548,10 @@ function Agenda() {
                         const ultima = inicio && semProxima(v);
                         return (
                           <button
-                            key={c.id + m}
+                            key={(c.id || "sem") + m}
                             className={`grade-celula ocupada ${inicio ? "inicio" : "cont"} ${ultima ? "ultima" : ""}`}
                             title={ultima ? "Sem próximas visitas agendadas — ofereça um novo pacote" : undefined}
-                            style={{ borderLeftColor: corEspecialidade(v.especialidade_id) }}
+                            style={{ borderLeftColor: c.cor }}
                             onClick={() => abrirEdicao(v)}
                           >
                             {inicio && (
@@ -531,6 +559,10 @@ function Agenda() {
                                 <strong>{nomePaciente(v.paciente_id)}</strong>
                                 <span>
                                   {v.hora_inicio}–{v.hora_fim} · {ETAPA_ROTULO[v.etapa]}
+                                </span>
+                                <span>
+                                  {dados?.especialistas.find((e) => e.id === v.especialista_id)?.nome ||
+                                    "Sem especialista"}
                                 </span>
                                 {ultima && <span className="selo-ultima">Última sessão · ofertar pacote</span>}
                               </>
@@ -540,14 +572,12 @@ function Agenda() {
                       }
                       return (
                         <button
-                          key={c.id + m}
+                          key={(c.id || "sem") + m}
                           className={`grade-celula ${dentro ? "" : "fora"}`}
                           disabled={!dentro}
                           onClick={() =>
                             abrirNova({
-                              especialista_id: c.id,
-                              sala_id: c.sala_id || "",
-                              especialidade_id: c.especialidade_id || "",
+                              especialidade_id: c.id,
                               hora_inicio: paraHora(m),
                               hora_fim: paraHora(m + c.duracao_min),
                             })
