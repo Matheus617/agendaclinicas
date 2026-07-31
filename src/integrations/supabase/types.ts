@@ -14,11 +14,50 @@ export type Database = {
   }
   public: {
     Tables: {
+      anamnese_modelos: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          descricao: string | null
+          id: string
+          nome: string
+          unidade_id: string
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          nome: string
+          unidade_id: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          nome?: string
+          unidade_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anamnese_modelos_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       anamnese_perguntas: {
         Row: {
           ativo: boolean
           created_at: string
           id: string
+          modelo_id: string | null
           ordem: number
           texto: string
           tipo: string
@@ -29,6 +68,7 @@ export type Database = {
           ativo?: boolean
           created_at?: string
           id?: string
+          modelo_id?: string | null
           ordem?: number
           texto: string
           tipo?: string
@@ -39,6 +79,7 @@ export type Database = {
           ativo?: boolean
           created_at?: string
           id?: string
+          modelo_id?: string | null
           ordem?: number
           texto?: string
           tipo?: string
@@ -46,6 +87,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "anamnese_perguntas_modelo_id_fkey"
+            columns: ["modelo_id"]
+            isOneToOne: false
+            referencedRelation: "anamnese_modelos"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "anamnese_perguntas_unidade_id_fkey"
             columns: ["unidade_id"]
@@ -311,6 +359,103 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "google_agendas_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      paciente_arquivos: {
+        Row: {
+          caminho: string
+          created_at: string
+          criado_por: string | null
+          id: string
+          nome: string
+          paciente_id: string
+          tamanho: number | null
+          tipo: string | null
+          unidade_id: string
+        }
+        Insert: {
+          caminho: string
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          nome: string
+          paciente_id: string
+          tamanho?: number | null
+          tipo?: string | null
+          unidade_id: string
+        }
+        Update: {
+          caminho?: string
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          nome?: string
+          paciente_id?: string
+          tamanho?: number | null
+          tipo?: string | null
+          unidade_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paciente_arquivos_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paciente_arquivos_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      paciente_modelos: {
+        Row: {
+          created_at: string
+          id: string
+          modelo_id: string
+          paciente_id: string
+          unidade_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          modelo_id: string
+          paciente_id: string
+          unidade_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          modelo_id?: string
+          paciente_id?: string
+          unidade_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paciente_modelos_modelo_id_fkey"
+            columns: ["modelo_id"]
+            isOneToOne: false
+            referencedRelation: "anamnese_modelos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paciente_modelos_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paciente_modelos_unidade_id_fkey"
             columns: ["unidade_id"]
             isOneToOne: false
             referencedRelation: "unidades"
