@@ -221,12 +221,40 @@ function Agenda() {
     () => especialistas.filter((e) => e.dias_semana.includes(diaSemana(dia))),
     [especialistas, dia],
   );
-  const colunas = doDia.length ? doDia : especialistas;
-
   const visitasDoDia = useMemo(
     () => (dados?.visitas || []).filter((v) => v.data === dia && v.hora_inicio),
     [dados, dia],
   );
+
+  const colunas = useMemo(() => {
+    const base = doDia.length ? doDia : especialistas;
+    const atende = (e: (typeof base)[number], espId: string) =>
+      (e.especialidade_ids?.length ? e.especialidade_ids : [e.especialidade_id]).includes(espId);
+    const cols = (dados?.especialidades || []).map((esp) => {
+      const profs = base.filter((e) => atende(e, esp.id));
+      return {
+        id: esp.id,
+        nome: esp.nome,
+        cor: esp.cor,
+        profissionais: profs.map((p) => p.nome),
+        hora_inicio: profs.length ? profs.map((p) => p.hora_inicio).sort()[0] : "08:00",
+        hora_fim: profs.length ? profs.map((p) => p.hora_fim).sort().slice(-1)[0] : "20:00",
+        duracao_min: profs.length ? Math.min(...profs.map((p) => p.duracao_min)) : 30,
+      };
+    });
+    if (visitasDoDia.some((v) => !v.especialidade_id)) {
+      cols.push({
+        id: "",
+        nome: "Sem especialidade",
+        cor: "var(--acento)",
+        profissionais: [],
+        hora_inicio: "08:00",
+        hora_fim: "20:00",
+        duracao_min: 30,
+      });
+    }
+    return cols;
+  }, [dados, doDia, especialistas, visitasDoDia]);
 
   const slots = useMemo(() => {
     if (!colunas.length) return [] as number[];
