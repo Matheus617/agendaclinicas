@@ -414,7 +414,9 @@ function Agenda() {
                           m < paraMin(x.hora_fim || x.hora_inicio),
                       );
                       if (v) {
-                        const inicio = paraMin(v.hora_inicio!) === m;
+                        const iniMin = paraMin(v.hora_inicio!);
+                        const passoSlot = slots.length > 1 ? slots[1] - slots[0] : 30;
+                        const inicio = iniMin > m - passoSlot && iniMin <= m;
                         const ultima = inicio && semProxima(v);
                         return (
                           <button
