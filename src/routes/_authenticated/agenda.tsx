@@ -223,7 +223,6 @@ function Agenda() {
     if (form.hora_fim <= form.hora_inicio)
       return setErroForm("O horário final deve ser maior que o inicial.");
     if (!valor || Number.isNaN(Number(valor))) return setErroForm("Informe um valor válido.");
-    if (!observacoes) return setErroForm("Preencha as observações.");
     setSalvando(true);
     setErroForm("");
     try {
