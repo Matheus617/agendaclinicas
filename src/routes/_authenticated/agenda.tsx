@@ -1069,6 +1069,10 @@ function Clientes({
   onPergunta,
   onAnamnese,
   onRelatorio,
+  onVincularModelos,
+  onArquivoEnviado,
+  onAbrirArquivo,
+  onRemoverArquivo,
   onExcluir,
 }: {
   dados: AgendaDados;
@@ -1096,7 +1100,17 @@ function Clientes({
     data: string;
     texto: string;
   }) => Promise<void>;
-  onExcluir: (t: "anamnese_perguntas" | "relatorios_sessao", id: string) => void;
+  onVincularModelos: (v: { paciente_id: string; modelo_ids: string[] }) => Promise<void>;
+  onArquivoEnviado: (v: {
+    paciente_id: string;
+    nome: string;
+    caminho: string;
+    tipo?: string | null;
+    tamanho?: number | null;
+  }) => Promise<void>;
+  onAbrirArquivo: (caminho: string) => Promise<string>;
+  onRemoverArquivo: (v: { id: string; caminho: string }) => Promise<void>;
+  onExcluir: (t: "anamnese_perguntas" | "anamnese_modelos" | "relatorios_sessao", id: string) => void;
 }) {
   const [busca, setBusca] = useState("");
   const [selId, setSelId] = useState<string | null>(dados.pacientes[0]?.id ?? null);
