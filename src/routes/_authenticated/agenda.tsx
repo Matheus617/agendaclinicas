@@ -1331,6 +1331,8 @@ function Cadastros({
   onEspecialidade,
   onSala,
   onEspecialista,
+  onModelo,
+  onPergunta,
   onExcluir,
 }: {
   dados: AgendaDados;
@@ -1348,7 +1350,19 @@ function Cadastros({
     hora_fim: string;
     duracao_min: number;
   }) => Promise<void>;
-  onExcluir: (t: "visitas" | "pacientes" | "salas" | "especialistas" | "especialidades", id: string) => void;
+  onModelo: (v: { id?: string; nome: string; descricao?: string | null }) => Promise<{ id: string }>;
+  onPergunta: (v: { id?: string; texto: string; ordem?: number; modelo_id?: string | null }) => Promise<void>;
+  onExcluir: (
+    t:
+      | "visitas"
+      | "pacientes"
+      | "salas"
+      | "especialistas"
+      | "especialidades"
+      | "anamnese_modelos"
+      | "anamnese_perguntas",
+    id: string,
+  ) => void;
 }) {
   const [espId, setEspId] = useState<string | null>(null);
   const [espNome, setEspNome] = useState("");
