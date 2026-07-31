@@ -138,4 +138,33 @@ export type AgendaDados = {
   especialistas: Especialista[];
   pacientes: Paciente[];
   visitas: Visita[];
+  perguntas: PerguntaAnamnese[];
+  respostas: RespostaAnamnese[];
+  relatorios: RelatorioSessao[];
+};
+
+export type PerguntaAnamnese = {
+  id: string;
+  texto: string;
+  tipo: string;
+  ordem: number;
+  ativo: boolean;
+};
+
+export type RespostaAnamnese = {
+  id: string;
+  paciente_id: string;
+  pergunta_id: string;
+  resposta: string;
+  updated_at: string | null;
+};
+
+export type RelatorioSessao = {
+  id: string;
+  paciente_id: string;
+  visita_id: string | null;
+  especialista_id: string | null;
+  data: string;
+  texto: string;
+  created_at: string | null;
 };

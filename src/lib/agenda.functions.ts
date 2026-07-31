@@ -252,11 +252,101 @@ export const moverEtapa = createServerFn({ method: "POST" })
 export const removerRegistro = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: { tabela: "visitas" | "pacientes" | "salas" | "especialistas" | "especialidades"; id: string }) =>
-      input,
+    (input: {
+      tabela:
+        | "visitas"
+        | "pacientes"
+        | "salas"
+        | "especialistas"
+        | "especialidades"
+        | "anamnese_perguntas"
+        | "relatorios_sessao";
+      id: string;
+    }) => input,
   )
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from(data.tabela).delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const salvarPerguntaAnamnese = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { id?: string; texto: string; tipo?: string; ordem?: number; unidadeId?: string | null }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const email = (context.claims.email as string) || "";
+    const unidade_id = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
+    const texto = data.texto.trim();
+    if (texto.length < 3) throw new Error("Escreva a pergunta da anamnese.");
+    const { error } = await context.supabase.from("anamnese_perguntas").upsert({
+      id: data.id,
+      unidade_id,
+      texto,
+      tipo: data.tipo || "texto",
+      ordem: data.ordem ?? 0,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const salvarAnamnese = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: {
+      paciente_id: string;
+      respostas: { pergunta_id: string; resposta: string }[];
+      unidadeId?: string | null;
+    }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const email = (context.claims.email as string) || "";
+    const unidade_id = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
+    if (!data.paciente_id) throw new Error("Selecione o cliente.");
+    const linhas = data.respostas.map((r) => ({
+      unidade_id,
+      paciente_id: data.paciente_id,
+      pergunta_id: r.pergunta_id,
+      resposta: r.resposta,
+    }));
+    if (linhas.length === 0) return { ok: true };
+    const { error } = await context.supabase
+      .from("anamnese_respostas")
+      .upsert(linhas, { onConflict: "paciente_id,pergunta_id" });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const salvarRelatorioSessao = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: {
+      id?: string;
+      paciente_id: string;
+      visita_id?: string | null;
+      especialista_id?: string | null;
+      data: string;
+      texto: string;
+      unidadeId?: string | null;
+    }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const email = (context.claims.email as string) || "";
+    const unidade_id = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
+    const texto = data.texto.trim();
+    if (texto.length < 3) throw new Error("Escreva o relatório da sessão.");
+    if (!data.paciente_id) throw new Error("Selecione o cliente.");
+    const { error } = await context.supabase.from("relatorios_sessao").upsert({
+      id: data.id,
+      unidade_id,
+      paciente_id: data.paciente_id,
+      visita_id: data.visita_id || null,
+      especialista_id: data.especialista_id || null,
+      data: data.data,
+      texto,
+      criado_por: context.userId,
+    });
     if (error) throw new Error(error.message);
     return { ok: true };
   });

@@ -14,6 +14,99 @@ export type Database = {
   }
   public: {
     Tables: {
+      anamnese_perguntas: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          id: string
+          ordem: number
+          texto: string
+          tipo: string
+          unidade_id: string
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          ordem?: number
+          texto: string
+          tipo?: string
+          unidade_id: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          ordem?: number
+          texto?: string
+          tipo?: string
+          unidade_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anamnese_perguntas_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      anamnese_respostas: {
+        Row: {
+          created_at: string
+          id: string
+          paciente_id: string
+          pergunta_id: string
+          resposta: string
+          unidade_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          paciente_id: string
+          pergunta_id: string
+          resposta?: string
+          unidade_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          paciente_id?: string
+          pergunta_id?: string
+          resposta?: string
+          unidade_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anamnese_respostas_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "anamnese_respostas_pergunta_id_fkey"
+            columns: ["pergunta_id"]
+            isOneToOne: false
+            referencedRelation: "anamnese_perguntas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "anamnese_respostas_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_user_connections: {
         Row: {
           connection_key_ciphertext: string
@@ -309,6 +402,74 @@ export type Database = {
             columns: ["unidade_id"]
             isOneToOne: false
             referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      relatorios_sessao: {
+        Row: {
+          created_at: string
+          criado_por: string | null
+          data: string
+          especialista_id: string | null
+          id: string
+          paciente_id: string
+          texto: string
+          unidade_id: string
+          updated_at: string
+          visita_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          criado_por?: string | null
+          data?: string
+          especialista_id?: string | null
+          id?: string
+          paciente_id: string
+          texto: string
+          unidade_id: string
+          updated_at?: string
+          visita_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string | null
+          data?: string
+          especialista_id?: string | null
+          id?: string
+          paciente_id?: string
+          texto?: string
+          unidade_id?: string
+          updated_at?: string
+          visita_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "relatorios_sessao_especialista_id_fkey"
+            columns: ["especialista_id"]
+            isOneToOne: false
+            referencedRelation: "especialistas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relatorios_sessao_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relatorios_sessao_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relatorios_sessao_visita_id_fkey"
+            columns: ["visita_id"]
+            isOneToOne: false
+            referencedRelation: "visitas"
             referencedColumns: ["id"]
           },
         ]
