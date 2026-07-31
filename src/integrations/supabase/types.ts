@@ -230,9 +230,12 @@ export type Database = {
           idade: string | null
           nome: string
           observacoes: string | null
+          plano_pagamento: string | null
+          sessoes_contratadas: number
           telefone: string | null
           unidade_id: string
           updated_at: string
+          valor_plano: number | null
         }
         Insert: {
           created_at?: string
@@ -241,9 +244,12 @@ export type Database = {
           idade?: string | null
           nome: string
           observacoes?: string | null
+          plano_pagamento?: string | null
+          sessoes_contratadas?: number
           telefone?: string | null
           unidade_id: string
           updated_at?: string
+          valor_plano?: number | null
         }
         Update: {
           created_at?: string
@@ -252,9 +258,12 @@ export type Database = {
           idade?: string | null
           nome?: string
           observacoes?: string | null
+          plano_pagamento?: string | null
+          sessoes_contratadas?: number
           telefone?: string | null
           unidade_id?: string
           updated_at?: string
+          valor_plano?: number | null
         }
         Relationships: [
           {
@@ -392,12 +401,15 @@ export type Database = {
           especialidade_id: string | null
           especialista_id: string | null
           etapa: string
+          forma_pagamento: string | null
           hora_fim: string | null
           hora_inicio: string | null
           id: string
           observacoes: string | null
           origem: string | null
           paciente_id: string | null
+          pagamento: string
+          pago_em: string | null
           sala_id: string | null
           unidade_id: string
           updated_at: string
@@ -410,12 +422,15 @@ export type Database = {
           especialidade_id?: string | null
           especialista_id?: string | null
           etapa?: string
+          forma_pagamento?: string | null
           hora_fim?: string | null
           hora_inicio?: string | null
           id?: string
           observacoes?: string | null
           origem?: string | null
           paciente_id?: string | null
+          pagamento?: string
+          pago_em?: string | null
           sala_id?: string | null
           unidade_id: string
           updated_at?: string
@@ -428,12 +443,15 @@ export type Database = {
           especialidade_id?: string | null
           especialista_id?: string | null
           etapa?: string
+          forma_pagamento?: string | null
           hora_fim?: string | null
           hora_inicio?: string | null
           id?: string
           observacoes?: string | null
           origem?: string | null
           paciente_id?: string | null
+          pagamento?: string
+          pago_em?: string | null
           sala_id?: string | null
           unidade_id?: string
           updated_at?: string

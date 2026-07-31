@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { carregarAgenda, conflito, resolverUnidade } from "./agenda.server";
-import type { AgendaDados, Etapa, Visita } from "./types";
+import type { AgendaDados, Etapa, PagamentoStatus, Visita } from "./types";
 
 export const carregarAgendaFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -94,6 +94,9 @@ export const salvarPaciente = createServerFn({ method: "POST" })
       email?: string;
       idade?: string;
       observacoes?: string;
+      plano_pagamento?: string | null;
+      sessoes_contratadas?: number | null;
+      valor_plano?: number | null;
       unidadeId?: string | null;
     }) => input,
   )
@@ -112,6 +115,9 @@ export const salvarPaciente = createServerFn({ method: "POST" })
         email: data.email || null,
         idade: data.idade || null,
         observacoes: data.observacoes || null,
+        plano_pagamento: data.plano_pagamento || null,
+        sessoes_contratadas: data.sessoes_contratadas ?? 0,
+        valor_plano: data.valor_plano ?? null,
       })
       .select("id")
       .single();
@@ -136,6 +142,8 @@ export const salvarVisita = createServerFn({ method: "POST" })
       origem?: string | null;
       valor?: number | null;
       observacoes?: string | null;
+      pagamento?: PagamentoStatus;
+      forma_pagamento?: string | null;
       unidadeId?: string | null;
     }) => input,
   )
@@ -165,7 +173,7 @@ export const salvarVisita = createServerFn({ method: "POST" })
       const { data: doDia } = await context.supabase
         .from("visitas")
         .select(
-          "id, paciente_id, especialista_id, sala_id, especialidade_id, data, hora_inicio, hora_fim, etapa, origem, valor, observacoes",
+          "id, paciente_id, especialista_id, sala_id, especialidade_id, data, hora_inicio, hora_fim, etapa, origem, valor, observacoes, pagamento, forma_pagamento, pago_em",
         )
         .eq("unidade_id", unidade_id)
         .eq("data", data.data);
@@ -197,8 +205,29 @@ export const salvarVisita = createServerFn({ method: "POST" })
       origem: data.origem || null,
       valor: data.valor ?? null,
       observacoes: data.observacoes || null,
+      pagamento: data.pagamento ?? "pendente",
+      forma_pagamento: data.forma_pagamento || null,
+      pago_em: data.pagamento === "pago" ? new Date().toISOString() : null,
       criado_por: context.userId,
     });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const confirmarPagamento = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { id: string; pagamento: PagamentoStatus; forma_pagamento?: string | null }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("visitas")
+      .update({
+        pagamento: data.pagamento,
+        forma_pagamento: data.forma_pagamento || null,
+        pago_em: data.pagamento === "pago" ? new Date().toISOString() : null,
+      })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

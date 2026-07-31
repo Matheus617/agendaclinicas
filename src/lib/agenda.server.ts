@@ -47,13 +47,13 @@ export async function carregarAgenda(
       .order("nome"),
     supabase
       .from("pacientes")
-      .select("id, nome, telefone, email, idade, observacoes")
+      .select("id, nome, telefone, email, idade, observacoes, plano_pagamento, sessoes_contratadas, valor_plano")
       .eq("unidade_id", unidadeId)
       .order("nome"),
     supabase
       .from("visitas")
       .select(
-        "id, paciente_id, especialista_id, sala_id, especialidade_id, data, hora_inicio, hora_fim, etapa, origem, valor, observacoes",
+        "id, paciente_id, especialista_id, sala_id, especialidade_id, data, hora_inicio, hora_fim, etapa, origem, valor, observacoes, pagamento, forma_pagamento, pago_em",
       )
       .eq("unidade_id", unidadeId)
       .or(`and(data.gte.${de},data.lte.${ate}),data.is.null`)

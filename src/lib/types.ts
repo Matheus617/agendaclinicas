@@ -77,6 +77,9 @@ export type Paciente = {
   email: string | null;
   idade: string | null;
   observacoes: string | null;
+  plano_pagamento: string | null;
+  sessoes_contratadas: number;
+  valor_plano: number | null;
 };
 
 export const ETAPAS = [
@@ -114,6 +117,17 @@ export type Visita = {
   origem: string | null;
   valor: number | null;
   observacoes: string | null;
+  pagamento: PagamentoStatus;
+  forma_pagamento: string | null;
+  pago_em: string | null;
+};
+
+export const PAGAMENTOS = ["pendente", "pago", "isento"] as const;
+export type PagamentoStatus = (typeof PAGAMENTOS)[number];
+export const PAGAMENTO_ROTULO: Record<PagamentoStatus, string> = {
+  pendente: "Pagamento pendente",
+  pago: "Pago",
+  isento: "Isento",
 };
 
 export type AgendaDados = {
