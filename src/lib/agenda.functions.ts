@@ -260,6 +260,7 @@ export const removerRegistro = createServerFn({ method: "POST" })
         | "especialistas"
         | "especialidades"
         | "anamnese_perguntas"
+        | "anamnese_modelos"
         | "relatorios_sessao";
       id: string;
     }) => input,
@@ -273,7 +274,14 @@ export const removerRegistro = createServerFn({ method: "POST" })
 export const salvarPerguntaAnamnese = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: { id?: string; texto: string; tipo?: string; ordem?: number; unidadeId?: string | null }) => input,
+    (input: {
+      id?: string;
+      texto: string;
+      tipo?: string;
+      ordem?: number;
+      modelo_id?: string | null;
+      unidadeId?: string | null;
+    }) => input,
   )
   .handler(async ({ data, context }) => {
     const email = (context.claims.email as string) || "";
@@ -286,7 +294,98 @@ export const salvarPerguntaAnamnese = createServerFn({ method: "POST" })
       texto,
       tipo: data.tipo || "texto",
       ordem: data.ordem ?? 0,
+      modelo_id: data.modelo_id || null,
     });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const salvarModeloAnamnese = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { id?: string; nome: string; descricao?: string | null; unidadeId?: string | null }) => input,
+  )
+  .handler(async ({ data, context }): Promise<{ id: string }> => {
+    const email = (context.claims.email as string) || "";
+    const unidade_id = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
+    const nome = data.nome.trim();
+    if (nome.length < 2) throw new Error("Informe o nome da anamnese.");
+    const { data: linha, error } = await context.supabase
+      .from("anamnese_modelos")
+      .upsert({ id: data.id, unidade_id, nome, descricao: data.descricao?.trim() || null })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    return { id: linha.id };
+  });
+
+export const vincularModelosPaciente = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { paciente_id: string; modelo_ids: string[]; unidadeId?: string | null }) => input)
+  .handler(async ({ data, context }) => {
+    const email = (context.claims.email as string) || "";
+    const unidade_id = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
+    if (!data.paciente_id) throw new Error("Selecione o cliente.");
+    const { error: erroDel } = await context.supabase
+      .from("paciente_modelos")
+      .delete()
+      .eq("paciente_id", data.paciente_id);
+    if (erroDel) throw new Error(erroDel.message);
+    const ids = [...new Set(data.modelo_ids.filter(Boolean))];
+    if (ids.length === 0) return { ok: true };
+    const { error } = await context.supabase
+      .from("paciente_modelos")
+      .insert(ids.map((modelo_id) => ({ unidade_id, paciente_id: data.paciente_id, modelo_id })));
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const registrarArquivoCliente = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: {
+      paciente_id: string;
+      nome: string;
+      caminho: string;
+      tipo?: string | null;
+      tamanho?: number | null;
+      unidadeId?: string | null;
+    }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const email = (context.claims.email as string) || "";
+    const unidade_id = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
+    if (!data.paciente_id) throw new Error("Selecione o cliente.");
+    const { error } = await context.supabase.from("paciente_arquivos").insert({
+      unidade_id,
+      paciente_id: data.paciente_id,
+      nome: data.nome,
+      caminho: data.caminho,
+      tipo: data.tipo || null,
+      tamanho: data.tamanho ?? null,
+      criado_por: context.userId,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const abrirArquivoCliente = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { caminho: string }) => input)
+  .handler(async ({ data, context }): Promise<{ url: string }> => {
+    const { data: assinado, error } = await context.supabase.storage
+      .from("arquivos-clientes")
+      .createSignedUrl(data.caminho, 600);
+    if (error || !assinado) throw new Error(error?.message || "Não foi possível abrir o arquivo.");
+    return { url: assinado.signedUrl };
+  });
+
+export const removerArquivoCliente = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string; caminho: string }) => input)
+  .handler(async ({ data, context }) => {
+    await context.supabase.storage.from("arquivos-clientes").remove([data.caminho]);
+    const { error } = await context.supabase.from("paciente_arquivos").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

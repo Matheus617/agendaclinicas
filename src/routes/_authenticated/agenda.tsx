@@ -14,7 +14,13 @@ import {
   salvarPerguntaAnamnese,
   salvarAnamnese,
   salvarRelatorioSessao,
+  salvarModeloAnamnese,
+  vincularModelosPaciente,
+  registrarArquivoCliente,
+  abrirArquivoCliente,
+  removerArquivoCliente,
 } from "@/lib/agenda.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { exportarProntuarioPdf } from "@/lib/pdfCliente";
 import { meuContexto, listarUnidades } from "@/lib/conta.functions";
 import type { Contexto, Unidade } from "@/lib/types";
@@ -168,6 +174,11 @@ function Agenda() {
   const fnPergunta = useServerFn(salvarPerguntaAnamnese);
   const fnAnamnese = useServerFn(salvarAnamnese);
   const fnRelatorio = useServerFn(salvarRelatorioSessao);
+  const fnModelo = useServerFn(salvarModeloAnamnese);
+  const fnVincularModelos = useServerFn(vincularModelosPaciente);
+  const fnRegistrarArquivo = useServerFn(registrarArquivoCliente);
+  const fnAbrirArquivo = useServerFn(abrirArquivoCliente);
+  const fnRemoverArquivo = useServerFn(removerArquivoCliente);
   const fnContexto = useServerFn(meuContexto);
   const fnUnidades = useServerFn(listarUnidades);
 
@@ -414,6 +425,7 @@ function Agenda() {
       | "especialistas"
       | "especialidades"
       | "anamnese_perguntas"
+      | "anamnese_modelos"
       | "relatorios_sessao",
     id: string,
   ) {
@@ -672,9 +684,12 @@ function Agenda() {
             abrirNova({ paciente_id: pacienteId });
           }}
           onAbrirVisita={abrirEdicao}
-          onPergunta={async (v) => { await fnPergunta({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onAnamnese={async (v) => { await fnAnamnese({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onRelatorio={async (v) => { await fnRelatorio({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onVincularModelos={async (v) => { await fnVincularModelos({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onArquivoEnviado={async (v) => { await fnRegistrarArquivo({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onAbrirArquivo={async (caminho) => (await fnAbrirArquivo({ data: { caminho } })).url}
+          onRemoverArquivo={async (v) => { await fnRemoverArquivo({ data: v }); await carregar(); }}
           onExcluir={excluir}
         />
       )}
@@ -685,6 +700,12 @@ function Agenda() {
           onEspecialidade={async (v) => { await fnEspecialidade({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onSala={async (v) => { await fnSala({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onEspecialista={async (v) => { await fnEspecialista({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onModelo={async (v) => {
+            const r = await fnModelo({ data: { ...v, unidadeId: unidadeSel || null } });
+            await carregar();
+            return r;
+          }}
+          onPergunta={async (v) => { await fnPergunta({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onExcluir={excluir}
         />
       )}
@@ -1048,9 +1069,12 @@ function Clientes({
   onPagamento,
   onAgendar,
   onAbrirVisita,
-  onPergunta,
   onAnamnese,
   onRelatorio,
+  onVincularModelos,
+  onArquivoEnviado,
+  onAbrirArquivo,
+  onRemoverArquivo,
   onExcluir,
 }: {
   dados: AgendaDados;
@@ -1068,7 +1092,6 @@ function Clientes({
   onPagamento: (v: { id: string; pagamento: PagamentoStatus; forma_pagamento?: string | null }) => Promise<void>;
   onAgendar: (pacienteId: string) => void;
   onAbrirVisita: (v: Visita) => void;
-  onPergunta: (v: { id?: string; texto: string; ordem?: number }) => Promise<void>;
   onAnamnese: (v: { paciente_id: string; respostas: { pergunta_id: string; resposta: string }[] }) => Promise<void>;
   onRelatorio: (v: {
     id?: string;
@@ -1078,7 +1101,17 @@ function Clientes({
     data: string;
     texto: string;
   }) => Promise<void>;
-  onExcluir: (t: "anamnese_perguntas" | "relatorios_sessao", id: string) => void;
+  onVincularModelos: (v: { paciente_id: string; modelo_ids: string[] }) => Promise<void>;
+  onArquivoEnviado: (v: {
+    paciente_id: string;
+    nome: string;
+    caminho: string;
+    tipo?: string | null;
+    tamanho?: number | null;
+  }) => Promise<void>;
+  onAbrirArquivo: (caminho: string) => Promise<string>;
+  onRemoverArquivo: (v: { id: string; caminho: string }) => Promise<void>;
+  onExcluir: (t: "anamnese_perguntas" | "anamnese_modelos" | "relatorios_sessao", id: string) => void;
 }) {
   const [busca, setBusca] = useState("");
   const [selId, setSelId] = useState<string | null>(dados.pacientes[0]?.id ?? null);
@@ -1237,9 +1270,16 @@ function Clientes({
           <PainelAnamnese
             dados={dados}
             pacienteId={cliente.id}
-            onPergunta={onPergunta}
             onAnamnese={onAnamnese}
-            onExcluir={onExcluir}
+            onVincularModelos={onVincularModelos}
+          />
+
+          <PainelArquivos
+            dados={dados}
+            pacienteId={cliente.id}
+            onArquivoEnviado={onArquivoEnviado}
+            onAbrirArquivo={onAbrirArquivo}
+            onRemoverArquivo={onRemoverArquivo}
           />
 
           <PainelRelatorios
@@ -1299,6 +1339,8 @@ function Cadastros({
   onEspecialidade,
   onSala,
   onEspecialista,
+  onModelo,
+  onPergunta,
   onExcluir,
 }: {
   dados: AgendaDados;
@@ -1316,7 +1358,19 @@ function Cadastros({
     hora_fim: string;
     duracao_min: number;
   }) => Promise<void>;
-  onExcluir: (t: "visitas" | "pacientes" | "salas" | "especialistas" | "especialidades", id: string) => void;
+  onModelo: (v: { id?: string; nome: string; descricao?: string | null }) => Promise<{ id: string }>;
+  onPergunta: (v: { id?: string; texto: string; ordem?: number; modelo_id?: string | null }) => Promise<void>;
+  onExcluir: (
+    t:
+      | "visitas"
+      | "pacientes"
+      | "salas"
+      | "especialistas"
+      | "especialidades"
+      | "anamnese_modelos"
+      | "anamnese_perguntas",
+    id: string,
+  ) => void;
 }) {
   const [espId, setEspId] = useState<string | null>(null);
   const [espNome, setEspNome] = useState("");
@@ -1526,6 +1580,8 @@ function Cadastros({
         </div>
       </div>
 
+      <CadastroAnamneses dados={dados} onModelo={onModelo} onPergunta={onPergunta} onExcluir={onExcluir} />
+
       <div className="painel">
         <h3>Clientes</h3>
         <div className="lista">
@@ -1544,28 +1600,165 @@ function Cadastros({
     </>
   );
 }
-function PainelAnamnese({
+
+function CadastroAnamneses({
   dados,
-  pacienteId,
+  onModelo,
   onPergunta,
-  onAnamnese,
   onExcluir,
 }: {
   dados: AgendaDados;
-  pacienteId: string;
-  onPergunta: (v: { id?: string; texto: string; ordem?: number }) => Promise<void>;
-  onAnamnese: (v: { paciente_id: string; respostas: { pergunta_id: string; resposta: string }[] }) => Promise<void>;
-  onExcluir: (t: "anamnese_perguntas" | "relatorios_sessao", id: string) => void;
+  onModelo: (v: { id?: string; nome: string; descricao?: string | null }) => Promise<{ id: string }>;
+  onPergunta: (v: { id?: string; texto: string; ordem?: number; modelo_id?: string | null }) => Promise<void>;
+  onExcluir: (t: "anamnese_modelos" | "anamnese_perguntas", id: string) => void;
 }) {
+  const [nome, setNome] = useState("");
+  const [descricao, setDescricao] = useState("");
+  const [editId, setEditId] = useState<string | null>(null);
+  const [aberto, setAberto] = useState<string | null>(null);
+  const [nova, setNova] = useState<Record<string, string>>({});
+  const [erro, setErro] = useState("");
+
+  async function tentar(fn: () => Promise<void>) {
+    setErro("");
+    try { await fn(); } catch (e) { setErro(e instanceof Error ? e.message : "Erro ao salvar."); }
+  }
+
+  const perguntasDe = (modeloId: string) =>
+    dados.perguntas.filter((p) => p.modelo_id === modeloId).sort((a, b) => a.ordem - b.ordem);
+  const semModelo = dados.perguntas.filter((p) => !p.modelo_id);
+
+  return (
+    <div className="painel">
+      <h3>Anamneses da clínica</h3>
+      <div className="subtitulo" style={{ marginBottom: 10 }}>
+        Crie modelos de anamnese (ex.: fisioterapia, acupuntura) com suas perguntas. No portfólio você escolhe
+        qual ou quais aplicar a cada cliente.
+      </div>
+      {erro && <div className="aviso erro">{erro}</div>}
+      <div className="form-linha" style={{ gridTemplateColumns: "1fr 1fr auto auto" }}>
+        <div className="campo"><label>Nome da anamnese</label>
+          <input className="entrada" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Anamnese de fisioterapia" />
+        </div>
+        <div className="campo"><label>Descrição</label>
+          <input className="entrada" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+        </div>
+        <div className="campo"><label>&nbsp;</label>
+          <button className="btn btn-primario" onClick={() => tentar(async () => {
+            await onModelo({ id: editId || undefined, nome, descricao });
+            setEditId(null); setNome(""); setDescricao("");
+          })}>{editId ? "Salvar" : "Adicionar"}</button>
+        </div>
+        {editId && (
+          <div className="campo"><label>&nbsp;</label>
+            <button className="btn" onClick={() => { setEditId(null); setNome(""); setDescricao(""); }}>Cancelar</button>
+          </div>
+        )}
+      </div>
+
+      <div className="lista" style={{ marginTop: 10 }}>
+        {dados.modelos.map((m) => {
+          const perguntas = perguntasDe(m.id);
+          return (
+            <div key={m.id} style={{ border: "1px solid var(--borda)", borderRadius: 10, padding: 10 }}>
+              <div className="fonte-item" style={{ border: 0, padding: 0 }}>
+                <div className="info">
+                  <div className="nome">{m.nome}</div>
+                  <div className="url">{m.descricao || "sem descrição"} · {perguntas.length} pergunta(s)</div>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button className="btn" onClick={() => setAberto(aberto === m.id ? null : m.id)}>
+                    {aberto === m.id ? "Fechar perguntas" : "Perguntas"}
+                  </button>
+                  <button className="btn" onClick={() => { setEditId(m.id); setNome(m.nome); setDescricao(m.descricao || ""); }}>Editar</button>
+                  <button className="btn btn-perigo" onClick={() => onExcluir("anamnese_modelos", m.id)}>Remover</button>
+                </div>
+              </div>
+
+              {aberto === m.id && (
+                <div style={{ marginTop: 10, borderTop: "1px solid var(--borda)", paddingTop: 10 }}>
+                  <div className="lista">
+                    {perguntas.map((p) => (
+                      <div key={p.id} className="fonte-item">
+                        <div className="info">
+                          <input
+                            className="entrada"
+                            defaultValue={p.texto}
+                            onBlur={(e) => {
+                              const texto = e.target.value.trim();
+                              if (texto && texto !== p.texto)
+                                void onPergunta({ id: p.id, texto, ordem: p.ordem, modelo_id: m.id });
+                            }}
+                          />
+                        </div>
+                        <button className="btn btn-perigo" onClick={() => onExcluir("anamnese_perguntas", p.id)}>Remover</button>
+                      </div>
+                    ))}
+                    {perguntas.length === 0 && <div className="aviso vazio">Nenhuma pergunta neste modelo.</div>}
+                  </div>
+                  <div className="form-linha" style={{ gridTemplateColumns: "1fr auto", marginTop: 10 }}>
+                    <div className="campo">
+                      <label>Nova pergunta</label>
+                      <input
+                        className="entrada"
+                        placeholder="Ex.: Queixa principal / histórico de dores"
+                        value={nova[m.id] || ""}
+                        onChange={(e) => setNova({ ...nova, [m.id]: e.target.value })}
+                      />
+                    </div>
+                    <div className="campo"><label>&nbsp;</label>
+                      <button className="btn btn-primario" onClick={() => tentar(async () => {
+                        await onPergunta({ texto: nova[m.id] || "", ordem: perguntas.length, modelo_id: m.id });
+                        setNova({ ...nova, [m.id]: "" });
+                      })}>Adicionar</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {dados.modelos.length === 0 && <div className="aviso vazio">Crie a primeira anamnese da clínica.</div>}
+      </div>
+
+      {semModelo.length > 0 && (
+        <div className="aviso" style={{ marginTop: 10 }}>
+          {semModelo.length} pergunta(s) antigas não estão em nenhum modelo. Crie um modelo e recadastre-as, ou remova-as.
+        </div>
+      )}
+    </div>
+  );
+}
+function PainelAnamnese({
+  dados,
+  pacienteId,
+  onAnamnese,
+  onVincularModelos,
+}: {
+  dados: AgendaDados;
+  pacienteId: string;
+  onAnamnese: (v: { paciente_id: string; respostas: { pergunta_id: string; resposta: string }[] }) => Promise<void>;
+  onVincularModelos: (v: { paciente_id: string; modelo_ids: string[] }) => Promise<void>;
+}) {
+  const vinculados = useMemo(
+    () => dados.pacienteModelos.filter((m) => m.paciente_id === pacienteId).map((m) => m.modelo_id),
+    [dados.pacienteModelos, pacienteId],
+  );
+  const modelosAtivos = dados.modelos.filter((m) => m.ativo);
   const perguntas = useMemo(
-    () => dados.perguntas.filter((p) => p.ativo).sort((a, b) => a.ordem - b.ordem),
-    [dados.perguntas],
+    () =>
+      dados.perguntas
+        .filter((p) => p.ativo && p.modelo_id && vinculados.includes(p.modelo_id))
+        .sort((a, b) => a.ordem - b.ordem),
+    [dados.perguntas, vinculados],
   );
   const [respostas, setRespostas] = useState<Record<string, string>>({});
-  const [nova, setNova] = useState("");
   const [editando, setEditando] = useState(false);
+  const [sel, setSel] = useState<string[]>(vinculados);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => { setSel(vinculados); }, [vinculados]);
 
   useEffect(() => {
     const mapa: Record<string, string> = {};
@@ -1591,84 +1784,80 @@ function PainelAnamnese({
     }
   }
 
-  async function adicionar() {
+  async function aplicar() {
     setErro("");
     try {
-      await onPergunta({ texto: nova, ordem: perguntas.length });
-      setNova("");
+      await onVincularModelos({ paciente_id: pacienteId, modelo_ids: sel });
+      setEditando(false);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível salvar a pergunta.");
+      setErro(e instanceof Error ? e.message : "Não foi possível vincular as anamneses.");
     }
   }
 
   const preenchidas = perguntas.filter((p) => (respostas[p.id] || "").trim()).length;
+  const porModelo = modelosAtivos.filter((m) => vinculados.includes(m.id));
 
   return (
     <div className="painel">
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <h3 style={{ margin: 0 }}>Anamnese</h3>
         <span className="subtitulo">
-          {perguntas.length ? `${preenchidas} de ${perguntas.length} respondidas` : "nenhuma pergunta criada"}
+          {porModelo.length
+            ? `${porModelo.map((m) => m.nome).join(", ")} · ${preenchidas} de ${perguntas.length} respondidas`
+            : "nenhuma anamnese aplicada a este cliente"}
         </span>
         <button className="btn btn-fantasma" style={{ marginLeft: "auto" }} onClick={() => setEditando(!editando)}>
-          {editando ? "Fechar modelo" : "Editar perguntas da clínica"}
+          {editando ? "Fechar" : "Escolher anamneses"}
         </button>
       </div>
 
       {editando && (
         <div style={{ marginTop: 10, borderTop: "1px solid var(--borda)", paddingTop: 10 }}>
           <div className="subtitulo" style={{ marginBottom: 8 }}>
-            As perguntas abaixo valem para todos os clientes desta clínica.
+            Selecione uma ou mais anamneses cadastradas em Cadastros → Anamneses da clínica.
           </div>
-          <div className="lista">
-            {perguntas.map((p) => (
-              <div key={p.id} className="fonte-item">
-                <div className="info">
-                  <input
-                    className="entrada"
-                    defaultValue={p.texto}
-                    onBlur={(e) => {
-                      const texto = e.target.value.trim();
-                      if (texto && texto !== p.texto) void onPergunta({ id: p.id, texto, ordem: p.ordem });
-                    }}
-                  />
-                </div>
-                <button className="btn btn-perigo" onClick={() => onExcluir("anamnese_perguntas", p.id)}>
-                  Remover
-                </button>
-              </div>
+          <div style={{ display: "grid", gap: 6 }}>
+            {modelosAtivos.map((m) => (
+              <label key={m.id} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <input
+                  type="checkbox"
+                  checked={sel.includes(m.id)}
+                  onChange={(e) =>
+                    setSel(e.target.checked ? [...sel, m.id] : sel.filter((x) => x !== m.id))
+                  }
+                />
+                <span>{m.nome}</span>
+                <span className="subtitulo">{m.descricao || ""}</span>
+              </label>
             ))}
-            {perguntas.length === 0 && <div className="aviso vazio">Crie a primeira pergunta da sua anamnese.</div>}
+            {modelosAtivos.length === 0 && (
+              <div className="aviso vazio">Nenhuma anamnese cadastrada. Crie em Cadastros.</div>
+            )}
           </div>
-          <div className="form-linha" style={{ gridTemplateColumns: "1fr auto", marginTop: 10 }}>
-            <div className="campo">
-              <label>Nova pergunta</label>
-              <input
-                className="entrada"
-                placeholder="Ex.: Queixa principal / histórico de dores"
-                value={nova}
-                onChange={(e) => setNova(e.target.value)}
-              />
-            </div>
-            <div className="campo">
-              <label>&nbsp;</label>
-              <button className="btn btn-primario" onClick={() => void adicionar()}>Adicionar</button>
-            </div>
+          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
+            <button className="btn btn-primario" onClick={() => void aplicar()}>Aplicar anamneses</button>
           </div>
         </div>
       )}
 
       {perguntas.length > 0 && (
         <div style={{ marginTop: 12, display: "grid", gap: 10 }}>
-          {perguntas.map((p) => (
-            <div className="campo" key={p.id}>
-              <label>{p.texto}</label>
-              <textarea
-                className="entrada"
-                rows={2}
-                value={respostas[p.id] || ""}
-                onChange={(e) => setRespostas({ ...respostas, [p.id]: e.target.value })}
-              />
+          {porModelo.map((m) => (
+            <div key={m.id} style={{ display: "grid", gap: 10 }}>
+              <strong>{m.nome}</strong>
+              {perguntas
+                .filter((p) => p.modelo_id === m.id)
+                .map((p) => (
+                  <div className="campo" key={p.id}>
+                    <label>{p.texto}</label>
+                    <textarea
+                      className="entrada"
+                      rows={2}
+                      value={respostas[p.id] || ""}
+                      onChange={(e) => setRespostas({ ...respostas, [p.id]: e.target.value })}
+                    />
+                  </div>
+                ))}
             </div>
           ))}
           {erro && <div className="aviso erro">{erro}</div>}
@@ -1679,6 +1868,117 @@ function PainelAnamnese({
           </div>
         </div>
       )}
+      {erro && perguntas.length === 0 && <div className="aviso erro">{erro}</div>}
+    </div>
+  );
+}
+
+function PainelArquivos({
+  dados,
+  pacienteId,
+  onArquivoEnviado,
+  onAbrirArquivo,
+  onRemoverArquivo,
+}: {
+  dados: AgendaDados;
+  pacienteId: string;
+  onArquivoEnviado: (v: {
+    paciente_id: string;
+    nome: string;
+    caminho: string;
+    tipo?: string | null;
+    tamanho?: number | null;
+  }) => Promise<void>;
+  onAbrirArquivo: (caminho: string) => Promise<string>;
+  onRemoverArquivo: (v: { id: string; caminho: string }) => Promise<void>;
+}) {
+  const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const arquivos = dados.arquivos.filter((a) => a.paciente_id === pacienteId);
+
+  async function enviar(lista: FileList | null) {
+    if (!lista || lista.length === 0) return;
+    setErro("");
+    setEnviando(true);
+    try {
+      for (const arquivo of Array.from(lista)) {
+        const permitido = ["image/jpeg", "image/jpg", "image/png", "application/pdf"];
+        if (!permitido.includes(arquivo.type)) {
+          setErro("Envie apenas arquivos JPG, PNG ou PDF.");
+          continue;
+        }
+        if (arquivo.size > 15 * 1024 * 1024) {
+          setErro("Cada arquivo deve ter no máximo 15 MB.");
+          continue;
+        }
+        const ext = arquivo.name.split(".").pop() || "bin";
+        const caminho = `${dados.unidadeId}/${pacienteId}/${crypto.randomUUID()}.${ext}`;
+        const { error } = await supabase.storage
+          .from("arquivos-clientes")
+          .upload(caminho, arquivo, { contentType: arquivo.type });
+        if (error) throw new Error(error.message);
+        await onArquivoEnviado({
+          paciente_id: pacienteId,
+          nome: arquivo.name,
+          caminho,
+          tipo: arquivo.type,
+          tamanho: arquivo.size,
+        });
+      }
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível enviar o arquivo.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function abrir(caminho: string) {
+    try {
+      const url = await onAbrirArquivo(caminho);
+      window.open(url, "_blank", "noopener");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível abrir o arquivo.");
+    }
+  }
+
+  return (
+    <div className="painel">
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <h3 style={{ margin: 0 }}>Arquivos e exames</h3>
+        <span className="subtitulo">JPG, PNG ou PDF · até 15 MB por arquivo</span>
+        <label className="btn btn-primario" style={{ marginLeft: "auto", cursor: "pointer" }}>
+          {enviando ? "Enviando…" : "Enviar arquivo"}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,application/pdf"
+            multiple
+            style={{ display: "none" }}
+            disabled={enviando}
+            onChange={(e) => { void enviar(e.target.files); e.target.value = ""; }}
+          />
+        </label>
+      </div>
+      {erro && <div className="aviso erro" style={{ marginTop: 8 }}>{erro}</div>}
+      <div className="lista" style={{ marginTop: 10 }}>
+        {arquivos.map((a) => (
+          <div key={a.id} className="fonte-item">
+            <div className="info">
+              <div className="nome">{a.nome}</div>
+              <div className="url">
+                {(a.tipo || "arquivo")} · {Math.round((a.tamanho || 0) / 1024)} KB
+                {a.created_at ? ` · ${new Date(a.created_at).toLocaleDateString("pt-BR")}` : ""}
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button className="btn" onClick={() => void abrir(a.caminho)}>Abrir</button>
+              <button className="btn btn-perigo" onClick={() => void onRemoverArquivo({ id: a.id, caminho: a.caminho })}>
+                Remover
+              </button>
+            </div>
+          </div>
+        ))}
+        {arquivos.length === 0 && <div className="aviso vazio">Nenhum arquivo enviado para este cliente.</div>}
+      </div>
     </div>
   );
 }
