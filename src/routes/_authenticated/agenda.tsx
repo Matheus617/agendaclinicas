@@ -1272,9 +1272,16 @@ function Clientes({
           <PainelAnamnese
             dados={dados}
             pacienteId={cliente.id}
-            onPergunta={onPergunta}
             onAnamnese={onAnamnese}
-            onExcluir={onExcluir}
+            onVincularModelos={onVincularModelos}
+          />
+
+          <PainelArquivos
+            dados={dados}
+            pacienteId={cliente.id}
+            onArquivoEnviado={onArquivoEnviado}
+            onAbrirArquivo={onAbrirArquivo}
+            onRemoverArquivo={onRemoverArquivo}
           />
 
           <PainelRelatorios
