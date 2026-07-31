@@ -3,9 +3,12 @@ import type { Database } from "@/integrations/supabase/types";
 import { carregarContexto } from "./conta.server";
 import type {
   AgendaDados,
+  ArquivoCliente,
   Especialidade,
   Especialista,
+  ModeloAnamnese,
   Paciente,
+  PacienteModelo,
   PerguntaAnamnese,
   RelatorioSessao,
   RespostaAnamnese,
@@ -45,7 +48,8 @@ export async function carregarAgenda(
   de: string,
   ate: string,
 ): Promise<AgendaDados> {
-  const [esp, salas, profs, pacientes, visitas, perguntas, respostas, relatorios] = await Promise.all([
+  const [esp, salas, profs, pacientes, visitas, perguntas, respostas, relatorios, modelos, pacModelos, arquivos] =
+    await Promise.all([
     supabase.from("especialidades").select("id, nome, cor").eq("unidade_id", unidadeId).order("nome"),
     supabase.from("salas").select("id, nome, observacao").eq("unidade_id", unidadeId).order("nome"),
     supabase
@@ -70,7 +74,7 @@ export async function carregarAgenda(
       .order("hora_inicio", { nullsFirst: true }),
     supabase
       .from("anamnese_perguntas")
-      .select("id, texto, tipo, ordem, ativo")
+      .select("id, texto, tipo, ordem, ativo, modelo_id")
       .eq("unidade_id", unidadeId)
       .order("ordem"),
     supabase
@@ -82,6 +86,20 @@ export async function carregarAgenda(
       .select("id, paciente_id, visita_id, especialista_id, data, texto, created_at")
       .eq("unidade_id", unidadeId)
       .order("data", { ascending: false }),
+    supabase
+      .from("anamnese_modelos")
+      .select("id, nome, descricao, ativo")
+      .eq("unidade_id", unidadeId)
+      .order("nome"),
+    supabase
+      .from("paciente_modelos")
+      .select("id, paciente_id, modelo_id")
+      .eq("unidade_id", unidadeId),
+    supabase
+      .from("paciente_arquivos")
+      .select("id, paciente_id, nome, caminho, tipo, tamanho, created_at")
+      .eq("unidade_id", unidadeId)
+      .order("created_at", { ascending: false }),
   ]);
 
   const erro =
@@ -92,7 +110,10 @@ export async function carregarAgenda(
     visitas.error ||
     perguntas.error ||
     respostas.error ||
-    relatorios.error;
+    relatorios.error ||
+    modelos.error ||
+    pacModelos.error ||
+    arquivos.error;
   if (erro) throw new Error(erro.message);
 
   return {
@@ -105,6 +126,9 @@ export async function carregarAgenda(
     perguntas: (perguntas.data || []) as PerguntaAnamnese[],
     respostas: (respostas.data || []) as RespostaAnamnese[],
     relatorios: (relatorios.data || []) as RelatorioSessao[],
+    modelos: (modelos.data || []) as ModeloAnamnese[],
+    pacienteModelos: (pacModelos.data || []) as PacienteModelo[],
+    arquivos: (arquivos.data || []) as ArquivoCliente[],
   };
 }
 
