@@ -6,10 +6,10 @@ import { BotaoTema } from "@/components/BotaoTema";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Entrar · Painel de Agendamentos" },
-      { name: "description", content: "Acesso ao painel de controle de clientes e visitas programadas." },
-      { property: "og:title", content: "Entrar · Painel de Agendamentos" },
-      { property: "og:description", content: "Acesso ao painel de controle de clientes e visitas programadas." },
+      { title: "Entrar · Painel de Agendamentos deClínicas" },
+      { name: "description", content: "Acesso ao painel de controle de clientes e visitas programadas de Clínicas" },
+      { property: "og:title", content: "Entrar · Painel de Agendamentos deClínicas" },
+      { property: "og:description", content: "Acesso ao painel de controle de clientes e visitas programadas de Clínicas" },
     ],
   }),
   component: LoginPage,
