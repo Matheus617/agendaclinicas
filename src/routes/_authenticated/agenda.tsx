@@ -645,6 +645,255 @@ function Agenda() {
   );
 }
 
+type FormCliente = {
+  id: string;
+  nome: string;
+  telefone: string;
+  email: string;
+  idade: string;
+  observacoes: string;
+  plano_pagamento: string;
+  sessoes_contratadas: string;
+  valor_plano: string;
+};
+
+function moeda(v: number) {
+  return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function deCliente(p: Paciente): FormCliente {
+  return {
+    id: p.id,
+    nome: p.nome,
+    telefone: p.telefone || "",
+    email: p.email || "",
+    idade: p.idade || "",
+    observacoes: p.observacoes || "",
+    plano_pagamento: p.plano_pagamento || "",
+    sessoes_contratadas: String(p.sessoes_contratadas ?? 0),
+    valor_plano: p.valor_plano != null ? String(p.valor_plano) : "",
+  };
+}
+
+function Clientes({
+  dados,
+  onSalvarCliente,
+  onPagamento,
+  onAgendar,
+  onAbrirVisita,
+}: {
+  dados: AgendaDados;
+  onSalvarCliente: (v: {
+    id?: string;
+    nome: string;
+    telefone?: string;
+    email?: string;
+    idade?: string;
+    observacoes?: string;
+    plano_pagamento?: string | null;
+    sessoes_contratadas?: number | null;
+    valor_plano?: number | null;
+  }) => Promise<void>;
+  onPagamento: (v: { id: string; pagamento: PagamentoStatus; forma_pagamento?: string | null }) => Promise<void>;
+  onAgendar: (pacienteId: string) => void;
+  onAbrirVisita: (v: Visita) => void;
+}) {
+  const [busca, setBusca] = useState("");
+  const [selId, setSelId] = useState<string | null>(dados.pacientes[0]?.id ?? null);
+  const [form, setForm] = useState<FormCliente | null>(null);
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  const lista = useMemo(() => {
+    const t = busca.trim().toLowerCase();
+    if (!t) return dados.pacientes;
+    return dados.pacientes.filter(
+      (p) => p.nome.toLowerCase().includes(t) || (p.telefone || "").includes(t),
+    );
+  }, [dados.pacientes, busca]);
+
+  const cliente = dados.pacientes.find((p) => p.id === selId) || null;
+  const historico = useMemo(
+    () =>
+      dados.visitas
+        .filter((v) => v.paciente_id === selId)
+        .sort((a, b) => (b.data || "").localeCompare(a.data || "")),
+    [dados.visitas, selId],
+  );
+
+  const total = historico.reduce((s, v) => s + (v.valor || 0), 0);
+  const pago = historico.filter((v) => v.pagamento === "pago").reduce((s, v) => s + (v.valor || 0), 0);
+  const pendente = historico
+    .filter((v) => v.pagamento === "pendente")
+    .reduce((s, v) => s + (v.valor || 0), 0);
+  const realizadas = historico.filter((v) => v.etapa === "compareceu" || v.etapa === "fechado").length;
+
+  async function salvar() {
+    if (!form) return;
+    const nome = form.nome.trim();
+    if (nome.length < 2) return setErro("Informe o nome do cliente.");
+    setErro("");
+    setSalvando(true);
+    try {
+      await onSalvarCliente({
+        id: form.id,
+        nome,
+        telefone: form.telefone.trim(),
+        email: form.email.trim(),
+        idade: form.idade.trim(),
+        observacoes: form.observacoes.trim(),
+        plano_pagamento: form.plano_pagamento.trim() || null,
+        sessoes_contratadas: Number(form.sessoes_contratadas) || 0,
+        valor_plano: form.valor_plano.trim() ? Number(form.valor_plano) : null,
+      });
+      setForm(null);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível salvar o cliente.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <div className="grid-2" style={{ gridTemplateColumns: "minmax(220px, 300px) 1fr", alignItems: "start" }}>
+      <div className="painel">
+        <h3>Clientes</h3>
+        <input
+          className="entrada"
+          placeholder="Buscar por nome ou telefone"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+        />
+        <div className="lista" style={{ marginTop: 10 }}>
+          {lista.map((p) => (
+            <button
+              key={p.id}
+              className={`fonte-item ${p.id === selId ? "ativo" : ""}`}
+              style={{ width: "100%", textAlign: "left", cursor: "pointer" }}
+              onClick={() => { setSelId(p.id); setForm(null); }}
+            >
+              <div className="info">
+                <div className="nome">{p.nome}</div>
+                <div className="url">{p.telefone || "sem telefone"}</div>
+              </div>
+            </button>
+          ))}
+          {lista.length === 0 && <div className="aviso vazio">Nenhum cliente encontrado.</div>}
+        </div>
+      </div>
+
+      {!cliente && <div className="painel"><div className="aviso vazio">Escolha um cliente para ver o portfólio.</div></div>}
+
+      {cliente && (
+        <div style={{ display: "grid", gap: 14 }}>
+          <div className="painel">
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <div>
+                <h3 style={{ margin: 0 }}>{cliente.nome}</h3>
+                <div className="subtitulo">
+                  {cliente.telefone || "sem telefone"}
+                  {cliente.idade ? ` · ${cliente.idade} anos` : ""}
+                  {cliente.email ? ` · ${cliente.email}` : ""}
+                </div>
+              </div>
+              <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+                <button className="btn" onClick={() => { setErro(""); setForm(deCliente(cliente)); }}>
+                  Editar cadastro
+                </button>
+                <button className="btn btn-primario" onClick={() => onAgendar(cliente.id)}>Agendar visita</button>
+              </div>
+            </div>
+
+            <div className="cartoes" style={{ marginTop: 12 }}>
+              <div className="cartao"><span>Visitas</span><strong>{historico.length}</strong></div>
+              <div className="cartao"><span>Sessões realizadas</span><strong>{realizadas}{cliente.sessoes_contratadas ? ` / ${cliente.sessoes_contratadas}` : ""}</strong></div>
+              <div className="cartao"><span>Total</span><strong>{moeda(total)}</strong></div>
+              <div className="cartao"><span>Pago</span><strong>{moeda(pago)}</strong></div>
+              <div className="cartao"><span>Em aberto</span><strong>{moeda(pendente)}</strong></div>
+            </div>
+
+            <div style={{ marginTop: 12, display: "grid", gap: 4 }}>
+              <div><strong>Plano de pagamento:</strong> {cliente.plano_pagamento || "não informado"}
+                {cliente.valor_plano != null ? ` · ${moeda(cliente.valor_plano)}` : ""}</div>
+              <div><strong>Observações:</strong> {cliente.observacoes || "—"}</div>
+            </div>
+          </div>
+
+          {form && (
+            <div className="painel">
+              <h3>Editar cliente</h3>
+              <div className="form-linha">
+                <div className="campo"><label>Nome</label><input className="entrada" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} /></div>
+                <div className="campo"><label>Telefone WhatsApp</label><input className="entrada" inputMode="numeric" maxLength={16} value={form.telefone} onChange={(e) => setForm({ ...form, telefone: mascaraWhatsapp(e.target.value) })} /></div>
+                <div className="campo"><label>Idade</label><input className="entrada" value={form.idade} onChange={(e) => setForm({ ...form, idade: e.target.value })} /></div>
+              </div>
+              <div className="form-linha">
+                <div className="campo"><label>E-mail</label><input className="entrada" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
+                <div className="campo"><label>Plano de pagamento</label><input className="entrada" placeholder="Pacote mensal, avulso, convênio…" value={form.plano_pagamento} onChange={(e) => setForm({ ...form, plano_pagamento: e.target.value })} /></div>
+                <div className="campo"><label>Sessões contratadas</label><input className="entrada" inputMode="numeric" value={form.sessoes_contratadas} onChange={(e) => setForm({ ...form, sessoes_contratadas: e.target.value.replace(/\D/g, "") })} /></div>
+              </div>
+              <div className="form-linha">
+                <div className="campo"><label>Valor do plano (R$)</label><input className="entrada" inputMode="decimal" value={form.valor_plano} onChange={(e) => setForm({ ...form, valor_plano: e.target.value })} /></div>
+              </div>
+              <div className="campo">
+                <label>Observações</label>
+                <textarea className="entrada" rows={3} value={form.observacoes} onChange={(e) => setForm({ ...form, observacoes: e.target.value })} />
+              </div>
+              {erro && <div className="aviso erro">{erro}</div>}
+              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 10 }}>
+                <button className="btn btn-fantasma" onClick={() => setForm(null)}>Cancelar</button>
+                <button className="btn btn-primario" disabled={salvando} onClick={() => void salvar()}>
+                  {salvando ? "Salvando…" : "Salvar cliente"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="painel">
+            <h3>Histórico de visitas</h3>
+            <div className="lista">
+              {historico.map((v) => (
+                <div key={v.id} className="fonte-item">
+                  <div className="info">
+                    <div className="nome">
+                      {v.data ? v.data.split("-").reverse().join("/") : "sem data"}
+                      {v.hora_inicio ? ` · ${v.hora_inicio}` : ""} · {ETAPA_ROTULO[v.etapa]}
+                    </div>
+                    <div className="url">
+                      {dados.especialistas.find((e) => e.id === v.especialista_id)?.nome || "sem especialista"}
+                      {" · "}
+                      {dados.especialidades.find((e) => e.id === v.especialidade_id)?.nome || "sem especialidade"}
+                      {" · "}
+                      {v.valor != null ? moeda(v.valor) : "sem valor"}
+                      {" · "}
+                      {PAGAMENTO_ROTULO[v.pagamento || "pendente"]}
+                      {v.forma_pagamento ? ` (${v.forma_pagamento})` : ""}
+                      {v.observacoes ? ` · ${v.observacoes}` : ""}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {v.pagamento !== "pago" ? (
+                      <button className="btn btn-primario" onClick={() => void onPagamento({ id: v.id, pagamento: "pago", forma_pagamento: v.forma_pagamento })}>
+                        Confirmar pagamento
+                      </button>
+                    ) : (
+                      <button className="btn" onClick={() => void onPagamento({ id: v.id, pagamento: "pendente", forma_pagamento: v.forma_pagamento })}>
+                        Reabrir
+                      </button>
+                    )}
+                    <button className="btn" onClick={() => onAbrirVisita(v)}>Abrir</button>
+                  </div>
+                </div>
+              ))}
+              {historico.length === 0 && <div className="aviso vazio">Nenhuma visita registrada para este cliente.</div>}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Cadastros({
   dados,
   onEspecialidade,
