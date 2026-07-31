@@ -207,6 +207,21 @@ function Agenda() {
     (id: string | null) => dados?.pacientes.find((p) => p.id === id)?.nome || "Sem cliente",
     [dados],
   );
+  const semProxima = useCallback(
+    (v: Visita) => {
+      if (!v.paciente_id || !v.data) return false;
+      return !(dados?.visitas || []).some(
+        (o) =>
+          o.id !== v.id &&
+          o.paciente_id === v.paciente_id &&
+          o.data &&
+          o.data > v.data! &&
+          o.etapa !== "perdido" &&
+          o.etapa !== "faltou",
+      );
+    },
+    [dados],
+  );
   const corEspecialidade = useCallback(
     (id: string | null) => dados?.especialidades.find((e) => e.id === id)?.cor || "var(--acento)",
     [dados],
