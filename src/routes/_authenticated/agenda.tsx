@@ -1727,25 +1727,33 @@ function CadastroAnamneses({
 function PainelAnamnese({
   dados,
   pacienteId,
-  onPergunta,
   onAnamnese,
-  onExcluir,
+  onVincularModelos,
 }: {
   dados: AgendaDados;
   pacienteId: string;
-  onPergunta: (v: { id?: string; texto: string; ordem?: number }) => Promise<void>;
   onAnamnese: (v: { paciente_id: string; respostas: { pergunta_id: string; resposta: string }[] }) => Promise<void>;
-  onExcluir: (t: "anamnese_perguntas" | "relatorios_sessao", id: string) => void;
+  onVincularModelos: (v: { paciente_id: string; modelo_ids: string[] }) => Promise<void>;
 }) {
+  const vinculados = useMemo(
+    () => dados.pacienteModelos.filter((m) => m.paciente_id === pacienteId).map((m) => m.modelo_id),
+    [dados.pacienteModelos, pacienteId],
+  );
+  const modelosAtivos = dados.modelos.filter((m) => m.ativo);
   const perguntas = useMemo(
-    () => dados.perguntas.filter((p) => p.ativo).sort((a, b) => a.ordem - b.ordem),
-    [dados.perguntas],
+    () =>
+      dados.perguntas
+        .filter((p) => p.ativo && p.modelo_id && vinculados.includes(p.modelo_id))
+        .sort((a, b) => a.ordem - b.ordem),
+    [dados.perguntas, vinculados],
   );
   const [respostas, setRespostas] = useState<Record<string, string>>({});
-  const [nova, setNova] = useState("");
   const [editando, setEditando] = useState(false);
+  const [sel, setSel] = useState<string[]>(vinculados);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => { setSel(vinculados); }, [vinculados]);
 
   useEffect(() => {
     const mapa: Record<string, string> = {};
@@ -1771,84 +1779,80 @@ function PainelAnamnese({
     }
   }
 
-  async function adicionar() {
+  async function aplicar() {
     setErro("");
     try {
-      await onPergunta({ texto: nova, ordem: perguntas.length });
-      setNova("");
+      await onVincularModelos({ paciente_id: pacienteId, modelo_ids: sel });
+      setEditando(false);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível salvar a pergunta.");
+      setErro(e instanceof Error ? e.message : "Não foi possível vincular as anamneses.");
     }
   }
 
   const preenchidas = perguntas.filter((p) => (respostas[p.id] || "").trim()).length;
+  const porModelo = modelosAtivos.filter((m) => vinculados.includes(m.id));
 
   return (
     <div className="painel">
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <h3 style={{ margin: 0 }}>Anamnese</h3>
         <span className="subtitulo">
-          {perguntas.length ? `${preenchidas} de ${perguntas.length} respondidas` : "nenhuma pergunta criada"}
+          {porModelo.length
+            ? `${porModelo.map((m) => m.nome).join(", ")} · ${preenchidas} de ${perguntas.length} respondidas`
+            : "nenhuma anamnese aplicada a este cliente"}
         </span>
         <button className="btn btn-fantasma" style={{ marginLeft: "auto" }} onClick={() => setEditando(!editando)}>
-          {editando ? "Fechar modelo" : "Editar perguntas da clínica"}
+          {editando ? "Fechar" : "Escolher anamneses"}
         </button>
       </div>
 
       {editando && (
         <div style={{ marginTop: 10, borderTop: "1px solid var(--borda)", paddingTop: 10 }}>
           <div className="subtitulo" style={{ marginBottom: 8 }}>
-            As perguntas abaixo valem para todos os clientes desta clínica.
+            Selecione uma ou mais anamneses cadastradas em Cadastros → Anamneses da clínica.
           </div>
-          <div className="lista">
-            {perguntas.map((p) => (
-              <div key={p.id} className="fonte-item">
-                <div className="info">
-                  <input
-                    className="entrada"
-                    defaultValue={p.texto}
-                    onBlur={(e) => {
-                      const texto = e.target.value.trim();
-                      if (texto && texto !== p.texto) void onPergunta({ id: p.id, texto, ordem: p.ordem });
-                    }}
-                  />
-                </div>
-                <button className="btn btn-perigo" onClick={() => onExcluir("anamnese_perguntas", p.id)}>
-                  Remover
-                </button>
-              </div>
+          <div style={{ display: "grid", gap: 6 }}>
+            {modelosAtivos.map((m) => (
+              <label key={m.id} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <input
+                  type="checkbox"
+                  checked={sel.includes(m.id)}
+                  onChange={(e) =>
+                    setSel(e.target.checked ? [...sel, m.id] : sel.filter((x) => x !== m.id))
+                  }
+                />
+                <span>{m.nome}</span>
+                <span className="subtitulo">{m.descricao || ""}</span>
+              </label>
             ))}
-            {perguntas.length === 0 && <div className="aviso vazio">Crie a primeira pergunta da sua anamnese.</div>}
+            {modelosAtivos.length === 0 && (
+              <div className="aviso vazio">Nenhuma anamnese cadastrada. Crie em Cadastros.</div>
+            )}
           </div>
-          <div className="form-linha" style={{ gridTemplateColumns: "1fr auto", marginTop: 10 }}>
-            <div className="campo">
-              <label>Nova pergunta</label>
-              <input
-                className="entrada"
-                placeholder="Ex.: Queixa principal / histórico de dores"
-                value={nova}
-                onChange={(e) => setNova(e.target.value)}
-              />
-            </div>
-            <div className="campo">
-              <label>&nbsp;</label>
-              <button className="btn btn-primario" onClick={() => void adicionar()}>Adicionar</button>
-            </div>
+          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
+            <button className="btn btn-primario" onClick={() => void aplicar()}>Aplicar anamneses</button>
           </div>
         </div>
       )}
 
       {perguntas.length > 0 && (
         <div style={{ marginTop: 12, display: "grid", gap: 10 }}>
-          {perguntas.map((p) => (
-            <div className="campo" key={p.id}>
-              <label>{p.texto}</label>
-              <textarea
-                className="entrada"
-                rows={2}
-                value={respostas[p.id] || ""}
-                onChange={(e) => setRespostas({ ...respostas, [p.id]: e.target.value })}
-              />
+          {porModelo.map((m) => (
+            <div key={m.id} style={{ display: "grid", gap: 10 }}>
+              <strong>{m.nome}</strong>
+              {perguntas
+                .filter((p) => p.modelo_id === m.id)
+                .map((p) => (
+                  <div className="campo" key={p.id}>
+                    <label>{p.texto}</label>
+                    <textarea
+                      className="entrada"
+                      rows={2}
+                      value={respostas[p.id] || ""}
+                      onChange={(e) => setRespostas({ ...respostas, [p.id]: e.target.value })}
+                    />
+                  </div>
+                ))}
             </div>
           ))}
           {erro && <div className="aviso erro">{erro}</div>}
@@ -1859,6 +1863,117 @@ function PainelAnamnese({
           </div>
         </div>
       )}
+      {erro && perguntas.length === 0 && <div className="aviso erro">{erro}</div>}
+    </div>
+  );
+}
+
+function PainelArquivos({
+  dados,
+  pacienteId,
+  onArquivoEnviado,
+  onAbrirArquivo,
+  onRemoverArquivo,
+}: {
+  dados: AgendaDados;
+  pacienteId: string;
+  onArquivoEnviado: (v: {
+    paciente_id: string;
+    nome: string;
+    caminho: string;
+    tipo?: string | null;
+    tamanho?: number | null;
+  }) => Promise<void>;
+  onAbrirArquivo: (caminho: string) => Promise<string>;
+  onRemoverArquivo: (v: { id: string; caminho: string }) => Promise<void>;
+}) {
+  const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const arquivos = dados.arquivos.filter((a) => a.paciente_id === pacienteId);
+
+  async function enviar(lista: FileList | null) {
+    if (!lista || lista.length === 0) return;
+    setErro("");
+    setEnviando(true);
+    try {
+      for (const arquivo of Array.from(lista)) {
+        const permitido = ["image/jpeg", "image/jpg", "image/png", "application/pdf"];
+        if (!permitido.includes(arquivo.type)) {
+          setErro("Envie apenas arquivos JPG, PNG ou PDF.");
+          continue;
+        }
+        if (arquivo.size > 15 * 1024 * 1024) {
+          setErro("Cada arquivo deve ter no máximo 15 MB.");
+          continue;
+        }
+        const ext = arquivo.name.split(".").pop() || "bin";
+        const caminho = `${dados.unidadeId}/${pacienteId}/${crypto.randomUUID()}.${ext}`;
+        const { error } = await supabase.storage
+          .from("arquivos-clientes")
+          .upload(caminho, arquivo, { contentType: arquivo.type });
+        if (error) throw new Error(error.message);
+        await onArquivoEnviado({
+          paciente_id: pacienteId,
+          nome: arquivo.name,
+          caminho,
+          tipo: arquivo.type,
+          tamanho: arquivo.size,
+        });
+      }
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível enviar o arquivo.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function abrir(caminho: string) {
+    try {
+      const url = await onAbrirArquivo(caminho);
+      window.open(url, "_blank", "noopener");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível abrir o arquivo.");
+    }
+  }
+
+  return (
+    <div className="painel">
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <h3 style={{ margin: 0 }}>Arquivos e exames</h3>
+        <span className="subtitulo">JPG, PNG ou PDF · até 15 MB por arquivo</span>
+        <label className="btn btn-primario" style={{ marginLeft: "auto", cursor: "pointer" }}>
+          {enviando ? "Enviando…" : "Enviar arquivo"}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,application/pdf"
+            multiple
+            style={{ display: "none" }}
+            disabled={enviando}
+            onChange={(e) => { void enviar(e.target.files); e.target.value = ""; }}
+          />
+        </label>
+      </div>
+      {erro && <div className="aviso erro" style={{ marginTop: 8 }}>{erro}</div>}
+      <div className="lista" style={{ marginTop: 10 }}>
+        {arquivos.map((a) => (
+          <div key={a.id} className="fonte-item">
+            <div className="info">
+              <div className="nome">{a.nome}</div>
+              <div className="url">
+                {(a.tipo || "arquivo")} · {Math.round((a.tamanho || 0) / 1024)} KB
+                {a.created_at ? ` · ${new Date(a.created_at).toLocaleDateString("pt-BR")}` : ""}
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button className="btn" onClick={() => void abrir(a.caminho)}>Abrir</button>
+              <button className="btn btn-perigo" onClick={() => void onRemoverArquivo({ id: a.id, caminho: a.caminho })}>
+                Remover
+              </button>
+            </div>
+          </div>
+        ))}
+        {arquivos.length === 0 && <div className="aviso vazio">Nenhum arquivo enviado para este cliente.</div>}
+      </div>
     </div>
   );
 }
