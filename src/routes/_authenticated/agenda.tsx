@@ -1234,10 +1234,24 @@ function Clientes({
             </div>
           )}
 
+          <PainelAnamnese
+            dados={dados}
+            pacienteId={cliente.id}
+            onPergunta={onPergunta}
+            onAnamnese={onAnamnese}
+            onExcluir={onExcluir}
+          />
+
+          <PainelRelatorios
+            dados={dados}
+            pacienteId={cliente.id}
+            onRelatorio={onRelatorio}
+            onExcluir={onExcluir}
+          />
+
           <div className="painel">
             <h3>Histórico de visitas</h3>
             <div className="lista">
-
               {historico.map((v) => (
                 <div key={v.id} className="fonte-item">
                   <div className="info">
