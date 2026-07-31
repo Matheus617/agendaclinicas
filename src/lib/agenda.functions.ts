@@ -260,6 +260,7 @@ export const removerRegistro = createServerFn({ method: "POST" })
         | "especialistas"
         | "especialidades"
         | "anamnese_perguntas"
+        | "anamnese_modelos"
         | "relatorios_sessao";
       id: string;
     }) => input,
