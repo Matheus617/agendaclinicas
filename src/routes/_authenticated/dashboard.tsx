@@ -332,15 +332,6 @@ function Dashboard() {
         </div>
       </div>
 
-      {erros.length > 0 && (
-        <div className="aviso erro">
-          Não consegui ler {erros.length} planilha(s):
-          <ul style={{ margin: "6px 0 0 18px" }}>
-            {erros.map((e, i) => (<li key={i}><strong>{e.unidade}:</strong> {e.erro}</li>))}
-          </ul>
-        </div>
-      )}
-
       <div className="resumo-hoje">
         <div className="resumo-item">
           <span className="resumo-num">{visitasHoje}</span>
@@ -540,49 +531,6 @@ function Dashboard() {
         )}
       </div>
 
-      <div className="painel">
-        <h3>Planilhas (fontes CSV)</h3>
-        <form onSubmit={adicionarUnidade} className="form-linha">
-          <div className="campo">
-            <label>Nome da unidade</label>
-            <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: Unidade Centro" />
-          </div>
-          <div className="campo">
-            <label>Link CSV publicado</label>
-            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.google.com/.../pub?...&output=csv" />
-          </div>
-          <div className="campo">
-            <label>Nome da aba</label>
-            <input type="text" value={aba} onChange={(e) => setAba(e.target.value)} placeholder="Ex: Agendamentos" />
-          </div>
-          <button type="submit" className="btn btn-primario" disabled={salvando}>
-            {salvando ? "Salvando..." : "Adicionar"}
-          </button>
-        </form>
-        {erroForm && <div className="aviso erro">{erroForm}</div>}
-
-        <div className="lista-fontes">
-          {fontes.length === 0 ? (
-            <div className="aviso vazio">
-              Nenhuma unidade cadastrada ainda. Adicione o link CSV publicado de cada planilha acima.
-            </div>
-          ) : (
-            fontes.map((f) => (
-              <div key={f.id} className="fonte-item">
-                <div className="info">
-                  <div className="nome">
-                    {f.nome} {f.aba && <span style={{ color: "var(--texto-fraco)", fontWeight: 400 }}>· aba: {f.aba}</span>}
-                  </div>
-                  <div className="url">{f.url}</div>
-                </div>
-                <button className="btn btn-perigo" onClick={() => removerUnidade(f.id)}>Remover</button>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-
-      <PainelGoogle aoMudar={sincronizarAgora} />
       {ctx?.papel === "master" && <PainelUnidades aoMudar={carregarContexto} />}
     </div>
   );
