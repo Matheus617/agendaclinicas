@@ -1,0 +1,228 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { carregarAgenda, conflito, resolverUnidade } from "./agenda.server";
+import type { AgendaDados, Etapa, Visita } from "./types";
+
+export const carregarAgendaFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { unidadeId?: string | null; de: string; ate: string }) => input)
+  .handler(async ({ data, context }): Promise<AgendaDados> => {
+    const email = (context.claims.email as string) || "";
+    const unidadeId = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
+    return carregarAgenda(context.supabase, unidadeId, data.de, data.ate);
+  });
+
+export const salvarEspecialidade = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id?: string; nome: string; cor: string; unidadeId?: string | null }) => input)
+  .handler(async ({ data, context }) => {
+    const email = (context.claims.email as string) || "";
+    const unidade_id = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
+    const nome = data.nome.trim();
+    if (nome.length < 2) throw new Error("Informe o nome da especialidade.");
+    const { error } = await context.supabase
+      .from("especialidades")
+      .upsert({ id: data.id, unidade_id, nome, cor: data.cor });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const salvarSala = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { id?: string; nome: string; observacao?: string; unidadeId?: string | null }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const email = (context.claims.email as string) || "";
+    const unidade_id = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
+    const nome = data.nome.trim();
+    if (nome.length < 1) throw new Error("Informe o nome da sala.");
+    const { error } = await context.supabase
+      .from("salas")
+      .upsert({ id: data.id, unidade_id, nome, observacao: data.observacao || null });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const salvarEspecialista = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: {
+      id?: string;
+      nome: string;
+      contato?: string;
+      especialidade_id?: string | null;
+      sala_id?: string | null;
+      dias_semana: number[];
+      hora_inicio: string;
+      hora_fim: string;
+      duracao_min: number;
+      ativo?: boolean;
+      unidadeId?: string | null;
+    }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const email = (context.claims.email as string) || "";
+    const unidade_id = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
+    const nome = data.nome.trim();
+    if (nome.length < 2) throw new Error("Informe o nome do especialista.");
+    if (data.hora_fim <= data.hora_inicio) throw new Error("O horário final deve ser maior que o inicial.");
+    const { error } = await context.supabase.from("especialistas").upsert({
+      id: data.id,
+      unidade_id,
+      nome,
+      contato: data.contato || null,
+      especialidade_id: data.especialidade_id || null,
+      sala_id: data.sala_id || null,
+      dias_semana: data.dias_semana,
+      hora_inicio: data.hora_inicio,
+      hora_fim: data.hora_fim,
+      duracao_min: data.duracao_min,
+      ativo: data.ativo ?? true,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const salvarPaciente = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: {
+      id?: string;
+      nome: string;
+      telefone?: string;
+      email?: string;
+      idade?: string;
+      observacoes?: string;
+      unidadeId?: string | null;
+    }) => input,
+  )
+  .handler(async ({ data, context }): Promise<{ id: string }> => {
+    const email = (context.claims.email as string) || "";
+    const unidade_id = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
+    const nome = data.nome.trim();
+    if (nome.length < 2) throw new Error("Informe o nome do cliente.");
+    const { data: linha, error } = await context.supabase
+      .from("pacientes")
+      .upsert({
+        id: data.id,
+        unidade_id,
+        nome,
+        telefone: data.telefone || null,
+        email: data.email || null,
+        idade: data.idade || null,
+        observacoes: data.observacoes || null,
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    return { id: linha.id };
+  });
+
+export const salvarVisita = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: {
+      id?: string;
+      paciente_id?: string | null;
+      pacienteNovo?: { nome: string; telefone?: string; idade?: string } | null;
+      especialista_id?: string | null;
+      sala_id?: string | null;
+      especialidade_id?: string | null;
+      data?: string | null;
+      hora_inicio?: string | null;
+      hora_fim?: string | null;
+      etapa: Etapa;
+      origem?: string | null;
+      valor?: number | null;
+      observacoes?: string | null;
+      unidadeId?: string | null;
+    }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const email = (context.claims.email as string) || "";
+    const unidade_id = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
+
+    let paciente_id = data.paciente_id || null;
+    if (!paciente_id && data.pacienteNovo?.nome?.trim()) {
+      const { data: novo, error: erroPac } = await context.supabase
+        .from("pacientes")
+        .insert({
+          unidade_id,
+          nome: data.pacienteNovo.nome.trim(),
+          telefone: data.pacienteNovo.telefone || null,
+          idade: data.pacienteNovo.idade || null,
+        })
+        .select("id")
+        .single();
+      if (erroPac) throw new Error(erroPac.message);
+      paciente_id = novo.id;
+    }
+    if (!paciente_id) throw new Error("Informe o cliente da visita.");
+
+    if (data.data && data.hora_inicio && data.hora_fim) {
+      if (data.hora_fim <= data.hora_inicio) throw new Error("O horário final deve ser maior que o inicial.");
+      const { data: doDia } = await context.supabase
+        .from("visitas")
+        .select(
+          "id, paciente_id, especialista_id, sala_id, especialidade_id, data, hora_inicio, hora_fim, etapa, origem, valor, observacoes",
+        )
+        .eq("unidade_id", unidade_id)
+        .eq("data", data.data);
+      const choque = conflito((doDia || []) as Visita[], {
+        id: data.id,
+        data: data.data,
+        hora_inicio: data.hora_inicio,
+        hora_fim: data.hora_fim,
+        especialista_id: data.especialista_id || null,
+        sala_id: data.sala_id || null,
+      });
+      if (choque)
+        throw new Error(
+          `Conflito de horário: já existe uma visita das ${choque.hora_inicio} às ${choque.hora_fim} para este especialista ou sala.`,
+        );
+    }
+
+    const { error } = await context.supabase.from("visitas").upsert({
+      id: data.id,
+      unidade_id,
+      paciente_id,
+      especialista_id: data.especialista_id || null,
+      sala_id: data.sala_id || null,
+      especialidade_id: data.especialidade_id || null,
+      data: data.data || null,
+      hora_inicio: data.hora_inicio || null,
+      hora_fim: data.hora_fim || null,
+      etapa: data.etapa,
+      origem: data.origem || null,
+      valor: data.valor ?? null,
+      observacoes: data.observacoes || null,
+      criado_por: context.userId,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const moverEtapa = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string; etapa: Etapa }) => input)
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("visitas")
+      .update({ etapa: data.etapa })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const removerRegistro = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { tabela: "visitas" | "pacientes" | "salas" | "especialistas" | "especialidades"; id: string }) =>
+      input,
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from(data.tabela).delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });

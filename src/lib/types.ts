@@ -52,3 +52,75 @@ export type SyncResposta = {
   agendamentos: Agendamento[];
   erros: { unidade: string; erro: string }[];
 };
+
+export type Especialidade = { id: string; nome: string; cor: string };
+
+export type Sala = { id: string; nome: string; observacao: string | null };
+
+export type Especialista = {
+  id: string;
+  nome: string;
+  contato: string | null;
+  especialidade_id: string | null;
+  sala_id: string | null;
+  dias_semana: number[];
+  hora_inicio: string;
+  hora_fim: string;
+  duracao_min: number;
+  ativo: boolean;
+};
+
+export type Paciente = {
+  id: string;
+  nome: string;
+  telefone: string | null;
+  email: string | null;
+  idade: string | null;
+  observacoes: string | null;
+};
+
+export const ETAPAS = [
+  "contato",
+  "agendado",
+  "confirmado",
+  "compareceu",
+  "faltou",
+  "fechado",
+  "perdido",
+] as const;
+
+export type Etapa = (typeof ETAPAS)[number];
+
+export const ETAPA_ROTULO: Record<Etapa, string> = {
+  contato: "Contato",
+  agendado: "Agendado",
+  confirmado: "Confirmado",
+  compareceu: "Compareceu",
+  faltou: "Faltou",
+  fechado: "Fechado",
+  perdido: "Perdido",
+};
+
+export type Visita = {
+  id: string;
+  paciente_id: string | null;
+  especialista_id: string | null;
+  sala_id: string | null;
+  especialidade_id: string | null;
+  data: string | null;
+  hora_inicio: string | null;
+  hora_fim: string | null;
+  etapa: Etapa;
+  origem: string | null;
+  valor: number | null;
+  observacoes: string | null;
+};
+
+export type AgendaDados = {
+  unidadeId: string;
+  especialidades: Especialidade[];
+  salas: Sala[];
+  especialistas: Especialista[];
+  pacientes: Paciente[];
+  visitas: Visita[];
+};

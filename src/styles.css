@@ -297,3 +297,58 @@ select option { background: var(--card); color: var(--texto); }
   .kpis { grid-template-columns: 1fr; }
 }
 
+
+/* ---------- Agenda interna ---------- */
+.entrada,
+input[type="time"], input[type="number"], input[type="email"], textarea {
+  width: 100%; background: var(--bg-2); border: 1px solid var(--borda); color: var(--texto);
+  padding: 10px 12px; border-radius: 10px; font-size: 14px; outline: none; font-family: inherit;
+}
+.entrada:focus, textarea:focus { border-color: var(--acento-escuro); }
+input[type="color"].entrada { padding: 4px; height: 40px; cursor: pointer; }
+
+.agenda-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.lista { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.ponto-cor { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.dias { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.grade-wrap { overflow-x: auto; border: 1px solid var(--borda); border-radius: 12px; }
+.grade { display: grid; min-width: 640px; }
+.grade-cab { position: sticky; top: 0; background: var(--bg-2); border-bottom: 1px solid var(--borda);
+  border-left: 1px solid var(--borda); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; z-index: 1; }
+.grade-cab span { font-size: 11px; color: var(--texto-fraco); }
+.grade-hora { font-size: 11px; color: var(--texto-fraco); padding: 6px 8px; text-align: right;
+  border-bottom: 1px solid var(--borda); font-variant-numeric: tabular-nums; }
+.grade-celula { min-height: 40px; border-left: 1px solid var(--borda); border-bottom: 1px solid var(--borda);
+  background: transparent; cursor: pointer; text-align: left; padding: 4px 8px; display: flex;
+  flex-direction: column; justify-content: center; gap: 2px; color: var(--texto); font: inherit; }
+.grade-celula .mais { opacity: 0; color: var(--texto-fraco); font-size: 16px; }
+.grade-celula:hover .mais { opacity: 1; }
+.grade-celula:hover { background: var(--acento-suave); }
+.grade-celula.fora { background: var(--bg-2); cursor: default; }
+.grade-celula.ocupada { background: var(--acento-suave); border-left: 4px solid var(--acento); }
+.grade-celula.ocupada strong { font-size: 13px; }
+.grade-celula.ocupada span { font-size: 11px; color: var(--texto-fraco); }
+.grade-celula.cont { border-bottom-color: transparent; }
+
+.kanban { display: grid; grid-template-columns: repeat(7, minmax(190px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 8px; }
+.kanban-col { background: var(--bg-2); border: 1px solid var(--borda); border-radius: 12px; padding: 10px; min-width: 190px; }
+.kanban-col h4 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--texto-fraco); display: flex; justify-content: space-between; }
+.kanban-vazio { color: var(--texto-fraco); font-size: 12px; text-align: center; padding: 10px 0; }
+.kanban-card { background: var(--card); border: 1px solid var(--borda); border-left: 4px solid var(--acento);
+  border-radius: 10px; padding: 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 3px; }
+.kanban-nome { background: none; border: 0; padding: 0; text-align: left; font-weight: 700; font-size: 13px; color: var(--texto); cursor: pointer; }
+.kanban-meta { font-size: 11px; color: var(--texto-fraco); }
+.kanban-acoes { display: flex; gap: 4px; margin-top: 6px; }
+.kanban-acoes .btn { padding: 3px 8px; font-size: 12px; }
+
+.modal-fundo { position: fixed; inset: 0; background: color-mix(in srgb, var(--texto) 45%, transparent);
+  display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+.modal { background: var(--card); border: 1px solid var(--borda); border-radius: 16px; padding: 22px;
+  width: min(760px, 100%); max-height: 90vh; overflow-y: auto; box-shadow: var(--sombra); }
+.modal h3 { margin: 0 0 16px; font-size: 16px; }
+.modal .campo { margin-bottom: 10px; }
+
+@media (max-width: 780px) {
+  .kanban { grid-template-columns: repeat(7, 82vw); }
+}
