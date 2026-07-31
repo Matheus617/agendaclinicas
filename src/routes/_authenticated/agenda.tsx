@@ -1237,6 +1237,7 @@ function Clientes({
           <div className="painel">
             <h3>Histórico de visitas</h3>
             <div className="lista">
+
               {historico.map((v) => (
                 <div key={v.id} className="fonte-item">
                   <div className="info">
