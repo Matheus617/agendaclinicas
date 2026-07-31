@@ -88,3 +88,54 @@ export function conflito(
     return nova.hora_inicio < v.hora_fim && v.hora_inicio < nova.hora_fim;
   });
 }
+
+function sobrepoe(
+  v: Visita,
+  nova: { id?: string; data: string; hora_inicio: string; hora_fim: string },
+) {
+  if (v.id === nova.id) return false;
+  if (v.data !== nova.data || !v.hora_inicio || !v.hora_fim) return false;
+  if (v.etapa === "perdido" || v.etapa === "faltou") return false;
+  return nova.hora_inicio < v.hora_fim && v.hora_inicio < nova.hora_fim;
+}
+
+/**
+ * Quando a visita não indica sala (ou especialista), verifica se ainda existe
+ * algum recurso livre naquele horário. Se todos estiverem ocupados, bloqueia.
+ */
+export async function checarLotacao(
+  supabase: Cliente,
+  unidadeId: string,
+  visitasDoDia: Visita[],
+  nova: { id?: string; data: string; hora_inicio: string; hora_fim: string; especialista_id: string | null; sala_id: string | null },
+) {
+  const noHorario = visitasDoDia.filter((v) => sobrepoe(v, nova));
+
+  if (!nova.sala_id) {
+    const { data: salas } = await supabase.from("salas").select("id").eq("unidade_id", unidadeId);
+    const total = (salas || []).length;
+    if (total > 0) {
+      const ocupadas = new Set(noHorario.map((v) => v.sala_id).filter(Boolean) as string[]);
+      if (ocupadas.size >= total)
+        throw new Error(
+          "Todas as salas estão ocupadas nesse horário. Escolha outro horário ou libere uma sala.",
+        );
+    }
+  }
+
+  if (!nova.especialista_id) {
+    const { data: profs } = await supabase
+      .from("especialistas")
+      .select("id")
+      .eq("unidade_id", unidadeId)
+      .eq("ativo", true);
+    const total = (profs || []).length;
+    if (total > 0) {
+      const ocupados = new Set(noHorario.map((v) => v.especialista_id).filter(Boolean) as string[]);
+      if (ocupados.size >= total)
+        throw new Error(
+          "Todos os especialistas estão ocupados nesse horário. Escolha outro horário.",
+        );
+    }
+  }
+}
