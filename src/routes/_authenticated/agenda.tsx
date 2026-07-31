@@ -583,9 +583,10 @@ function Cadastros({
   onExcluir,
 }: {
   dados: AgendaDados;
-  onEspecialidade: (v: { nome: string; cor: string }) => Promise<void>;
+  onEspecialidade: (v: { id?: string; nome: string; cor: string }) => Promise<void>;
   onSala: (v: { nome: string; observacao?: string }) => Promise<void>;
   onEspecialista: (v: {
+    id?: string;
     nome: string;
     contato?: string;
     especialidade_id?: string | null;
@@ -597,10 +598,12 @@ function Cadastros({
   }) => Promise<void>;
   onExcluir: (t: "visitas" | "pacientes" | "salas" | "especialistas" | "especialidades", id: string) => void;
 }) {
+  const [espId, setEspId] = useState<string | null>(null);
   const [espNome, setEspNome] = useState("");
   const [espCor, setEspCor] = useState("#0f8a86");
   const [salaNome, setSalaNome] = useState("");
   const [salaObs, setSalaObs] = useState("");
+  const [proId, setProId] = useState<string | null>(null);
   const [pro, setPro] = useState({
     nome: "",
     contato: "",
@@ -628,8 +631,13 @@ function Cadastros({
             <div className="campo"><label>Nome</label><input className="entrada" value={espNome} onChange={(e) => setEspNome(e.target.value)} /></div>
             <div className="campo"><label>Cor</label><input className="entrada" type="color" value={espCor} onChange={(e) => setEspCor(e.target.value)} /></div>
             <div className="campo"><label>&nbsp;</label>
-              <button className="btn btn-primario" onClick={() => tentar(async () => { await onEspecialidade({ nome: espNome, cor: espCor }); setEspNome(""); })}>Adicionar</button>
+              <button className="btn btn-primario" onClick={() => tentar(async () => { await onEspecialidade({ id: espId || undefined, nome: espNome, cor: espCor }); setEspId(null); setEspNome(""); setEspCor("#0f8a86"); })}>{espId ? "Salvar" : "Adicionar"}</button>
             </div>
+            {espId && (
+              <div className="campo"><label>&nbsp;</label>
+                <button className="btn" onClick={() => { setEspId(null); setEspNome(""); setEspCor("#0f8a86"); }}>Cancelar</button>
+              </div>
+            )}
           </div>
           <div className="lista">
             {dados.especialidades.map((e) => (
@@ -638,7 +646,10 @@ function Cadastros({
                   <span className="ponto-cor" style={{ background: e.cor }} />
                   <span className="nome">{e.nome}</span>
                 </div>
-                <button className="btn btn-perigo" onClick={() => onExcluir("especialidades", e.id)}>Remover</button>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button className="btn" onClick={() => { setEspId(e.id); setEspNome(e.nome); setEspCor(e.cor); }}>Editar</button>
+                  <button className="btn btn-perigo" onClick={() => onExcluir("especialidades", e.id)}>Remover</button>
+                </div>
               </div>
             ))}
             {dados.especialidades.length === 0 && <div className="aviso vazio">Nenhuma especialidade.</div>}
@@ -708,6 +719,7 @@ function Cadastros({
           <div className="campo"><label>&nbsp;</label>
             <button className="btn btn-primario" onClick={() => tentar(async () => {
               await onEspecialista({
+                id: proId || undefined,
                 nome: pro.nome,
                 contato: pro.contato,
                 especialidade_id: pro.especialidade_id || null,
@@ -717,9 +729,15 @@ function Cadastros({
                 hora_fim: pro.hora_fim,
                 duracao_min: pro.duracao_min,
               });
+              setProId(null);
               setPro({ ...pro, nome: "", contato: "" });
-            })}>Adicionar</button>
+            })}>{proId ? "Salvar" : "Adicionar"}</button>
           </div>
+          {proId && (
+            <div className="campo"><label>&nbsp;</label>
+              <button className="btn" onClick={() => { setProId(null); setPro({ ...pro, nome: "", contato: "" }); }}>Cancelar</button>
+            </div>
+          )}
         </div>
         <div className="lista">
           {dados.especialistas.map((p) => (
@@ -732,7 +750,22 @@ function Cadastros({
                   {p.dias_semana.map((d) => DIAS[d]).join(", ")} · {p.hora_inicio}–{p.hora_fim} · {p.duracao_min}min
                 </div>
               </div>
-              <button className="btn btn-perigo" onClick={() => onExcluir("especialistas", p.id)}>Remover</button>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button className="btn" onClick={() => {
+                  setProId(p.id);
+                  setPro({
+                    nome: p.nome,
+                    contato: p.contato || "",
+                    especialidade_id: p.especialidade_id || "",
+                    sala_id: p.sala_id || "",
+                    dias: p.dias_semana,
+                    hora_inicio: p.hora_inicio,
+                    hora_fim: p.hora_fim,
+                    duracao_min: p.duracao_min,
+                  });
+                }}>Editar</button>
+                <button className="btn btn-perigo" onClick={() => onExcluir("especialistas", p.id)}>Remover</button>
+              </div>
             </div>
           ))}
           {dados.especialistas.length === 0 && <div className="aviso vazio">Nenhum especialista cadastrado.</div>}
