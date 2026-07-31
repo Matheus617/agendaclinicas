@@ -97,6 +97,13 @@ function mascaraWhatsapp(valor: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
+type Cobranca = "pacote" | "primeira" | "sessao";
+const COBRANCAS: { valor: Cobranca; rotulo: string; ajuda: string }[] = [
+  { valor: "pacote", rotulo: "Pacote quitado agora (todas as sessões pagas)", ajuda: "Todas as sessões geradas já entram como pagas." },
+  { valor: "primeira", rotulo: "Entrada paga hoje (demais em aberto)", ajuda: "Apenas a primeira sessão fica paga; as próximas ficam pendentes." },
+  { valor: "sessao", rotulo: "Pagamento sessão a sessão (tudo em aberto)", ajuda: "Nenhuma sessão é quitada agora; dê baixa a cada atendimento." },
+];
+
 type FormVisita = {
   id?: string;
   paciente_id: string;
@@ -117,6 +124,7 @@ type FormVisita = {
   forma_pagamento: string;
   recorrencia: "" | Recorrencia;
   sessoes: string;
+  cobranca: Cobranca;
 };
 
 const VAZIO: FormVisita = {
@@ -138,6 +146,7 @@ const VAZIO: FormVisita = {
   forma_pagamento: "",
   recorrencia: "",
   sessoes: "1",
+  cobranca: "pacote",
 };
 
 function Agenda() {
@@ -254,6 +263,7 @@ function Agenda() {
       forma_pagamento: v.forma_pagamento || "",
       recorrencia: "",
       sessoes: "1",
+      cobranca: "pacote",
     });
   }
 
@@ -295,6 +305,11 @@ function Agenda() {
       const passo = repetir ? RECORRENCIAS[form.recorrencia as Recorrencia].passo : null;
       for (let i = 0; i < qtd; i++) {
         const dataSessao = passo ? passo(form.data, i) : form.data;
+        let pagamentoSessao = form.pagamento;
+        if (repetir && form.pagamento === "pago") {
+          if (form.cobranca === "sessao") pagamentoSessao = "pendente";
+          else if (form.cobranca === "primeira" && i > 0) pagamentoSessao = "pendente";
+        }
         await fnVisita({
           data: {
             id: i === 0 ? form.id : undefined,
@@ -311,7 +326,7 @@ function Agenda() {
             origem: form.origem.trim() || null,
             valor: Number(valor),
             observacoes,
-            pagamento: form.pagamento,
+            pagamento: pagamentoSessao,
             forma_pagamento: form.forma_pagamento.trim() || null,
           },
         });
@@ -709,9 +724,27 @@ function Agenda() {
                   <label>Resumo</label>
                   <div className="entrada" style={{ display: "flex", alignItems: "center", fontSize: 12 }}>
                     {form.recorrencia
-                      ? `${Math.max(1, Number(form.sessoes) || 1)} sessões ${RECORRENCIAS[form.recorrencia as Recorrencia].rotulo.toLowerCase()} a partir de ${form.data ? form.data.split("-").reverse().join("/") : "—"}${form.pagamento === "pago" ? " · todas como pagas" : ""}`
+                      ? `${Math.max(1, Number(form.sessoes) || 1)} sessões ${RECORRENCIAS[form.recorrencia as Recorrencia].rotulo.toLowerCase()} a partir de ${form.data ? form.data.split("-").reverse().join("/") : "—"} · total R$ ${(Math.max(1, Number(form.sessoes) || 1) * (Number(form.valor.replace(",", ".")) || 0)).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
                       : "Uma única visita"}
                   </div>
+                </div>
+              </div>
+            )}
+
+            {!form.id && form.recorrencia !== "" && form.pagamento === "pago" && (
+              <div className="campo">
+                <label>Como o pacote foi pago</label>
+                <select
+                  className="entrada"
+                  value={form.cobranca}
+                  onChange={(e) => setForm({ ...form, cobranca: e.target.value as Cobranca })}
+                >
+                  {COBRANCAS.map((c) => (
+                    <option key={c.valor} value={c.valor}>{c.rotulo}</option>
+                  ))}
+                </select>
+                <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>
+                  {COBRANCAS.find((c) => c.valor === form.cobranca)?.ajuda}
                 </div>
               </div>
             )}
