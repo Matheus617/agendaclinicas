@@ -718,7 +718,14 @@ function Agenda() {
 
             {erroForm && <div className="aviso erro">{erroForm}</div>}
 
-            {form.paciente_id && <HistoricoCliente dados={dados} pacienteId={form.paciente_id} visitaAtualId={form.id} />}
+            {form.paciente_id && (
+              <HistoricoCliente
+                dados={dados}
+                pacienteId={form.paciente_id}
+                visitaAtualId={form.id}
+                onEditar={(v) => abrirEdicao(v)}
+              />
+            )}
 
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 12 }}>
               {form.id && (
@@ -774,10 +781,12 @@ function HistoricoCliente({
   dados,
   pacienteId,
   visitaAtualId,
+  onEditar,
 }: {
   dados: AgendaDados;
   pacienteId: string;
   visitaAtualId?: string;
+  onEditar?: (v: Visita) => void;
 }) {
   const cliente = dados.pacientes.find((p) => p.id === pacienteId);
   const historico = useMemo(
@@ -816,6 +825,9 @@ function HistoricoCliente({
         {cliente.valor_plano != null ? ` · ${moeda(cliente.valor_plano)}` : ""}
         {ultima?.data ? ` · última visita em ${ultima.data.split("-").reverse().join("/")}` : ""}
       </div>
+      <div className="subtitulo" style={{ marginTop: 6, fontSize: 12 }}>
+        Clique em "Editar" em qualquer sessão para corrigir valor, pagamento ou etapa.
+      </div>
       <div className="lista" style={{ marginTop: 8, maxHeight: 200, overflowY: "auto" }}>
         {historico.map((v) => (
           <div key={v.id} className={`fonte-item${v.id === visitaAtualId ? " ativo" : ""}`}>
@@ -835,6 +847,11 @@ function HistoricoCliente({
                 {v.pago_em ? ` · pago em ${new Date(v.pago_em).toLocaleDateString("pt-BR")}` : ""}
               </div>
             </div>
+            {onEditar && v.id !== visitaAtualId && (
+              <button type="button" className="btn btn-fantasma" onClick={() => onEditar(v)}>
+                Editar
+              </button>
+            )}
           </div>
         ))}
         {historico.length === 0 && <div className="aviso vazio">Nenhuma visita registrada para este cliente.</div>}
