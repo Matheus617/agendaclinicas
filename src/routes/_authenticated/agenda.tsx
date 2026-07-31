@@ -237,6 +237,8 @@ function Agenda() {
       observacoes: v.observacoes || "",
       pagamento: v.pagamento || "pendente",
       forma_pagamento: v.forma_pagamento || "",
+      recorrencia: "",
+      sessoes: "1",
     });
   }
 
