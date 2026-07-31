@@ -14,7 +14,13 @@ import {
   salvarPerguntaAnamnese,
   salvarAnamnese,
   salvarRelatorioSessao,
+  salvarModeloAnamnese,
+  vincularModelosPaciente,
+  registrarArquivoCliente,
+  abrirArquivoCliente,
+  removerArquivoCliente,
 } from "@/lib/agenda.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { exportarProntuarioPdf } from "@/lib/pdfCliente";
 import { meuContexto, listarUnidades } from "@/lib/conta.functions";
 import type { Contexto, Unidade } from "@/lib/types";
@@ -168,6 +174,11 @@ function Agenda() {
   const fnPergunta = useServerFn(salvarPerguntaAnamnese);
   const fnAnamnese = useServerFn(salvarAnamnese);
   const fnRelatorio = useServerFn(salvarRelatorioSessao);
+  const fnModelo = useServerFn(salvarModeloAnamnese);
+  const fnVincularModelos = useServerFn(vincularModelosPaciente);
+  const fnRegistrarArquivo = useServerFn(registrarArquivoCliente);
+  const fnAbrirArquivo = useServerFn(abrirArquivoCliente);
+  const fnRemoverArquivo = useServerFn(removerArquivoCliente);
   const fnContexto = useServerFn(meuContexto);
   const fnUnidades = useServerFn(listarUnidades);
 
@@ -414,6 +425,7 @@ function Agenda() {
       | "especialistas"
       | "especialidades"
       | "anamnese_perguntas"
+      | "anamnese_modelos"
       | "relatorios_sessao",
     id: string,
   ) {
