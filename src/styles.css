@@ -412,3 +412,6 @@ button.fonte-item { font: inherit; color: inherit; }
   font-size: .9rem;
 }
 .menu-multi-item:hover { background: color-mix(in oklab, var(--acento) 12%, transparent); }
+
+.form-unidade { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
+.form-unidade input[type="email"] { width: 100%; }
