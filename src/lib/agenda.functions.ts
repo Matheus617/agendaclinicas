@@ -165,7 +165,7 @@ export const salvarVisita = createServerFn({ method: "POST" })
       const { data: doDia } = await context.supabase
         .from("visitas")
         .select(
-          "id, paciente_id, especialista_id, sala_id, especialidade_id, data, hora_inicio, hora_fim, etapa, origem, valor, observacoes",
+          "id, paciente_id, especialista_id, sala_id, especialidade_id, data, hora_inicio, hora_fim, etapa, origem, valor, observacoes, pagamento, forma_pagamento, pago_em",
         )
         .eq("unidade_id", unidade_id)
         .eq("data", data.data);
