@@ -99,6 +99,7 @@ function mascaraWhatsapp(valor: string) {
 
 type FormVisita = {
   id?: string;
+  id?: string;
   paciente_id: string;
   nomeNovo: string;
   telefoneNovo: string;
