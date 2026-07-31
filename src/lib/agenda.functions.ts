@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { carregarAgenda, conflito, resolverUnidade } from "./agenda.server";
+import { carregarAgenda, checarLotacao, conflito, resolverUnidade } from "./agenda.server";
 import type { AgendaDados, Etapa, PagamentoStatus, Visita } from "./types";
 
 export const carregarAgendaFn = createServerFn({ method: "GET" })
@@ -177,18 +177,20 @@ export const salvarVisita = createServerFn({ method: "POST" })
         )
         .eq("unidade_id", unidade_id)
         .eq("data", data.data);
-      const choque = conflito((doDia || []) as Visita[], {
+      const alvo = {
         id: data.id,
         data: data.data,
         hora_inicio: data.hora_inicio,
         hora_fim: data.hora_fim,
         especialista_id: data.especialista_id || null,
         sala_id: data.sala_id || null,
-      });
+      };
+      const choque = conflito((doDia || []) as Visita[], alvo);
       if (choque)
         throw new Error(
           `Conflito de horário: já existe uma visita das ${choque.hora_inicio} às ${choque.hora_fim} para este especialista ou sala.`,
         );
+      await checarLotacao(context.supabase, unidade_id, (doDia || []) as Visita[], alvo);
     }
 
     const { error } = await context.supabase.from("visitas").upsert({
