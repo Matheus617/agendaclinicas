@@ -1594,6 +1594,135 @@ function Cadastros({
     </>
   );
 }
+
+function CadastroAnamneses({
+  dados,
+  onModelo,
+  onPergunta,
+  onExcluir,
+}: {
+  dados: AgendaDados;
+  onModelo: (v: { id?: string; nome: string; descricao?: string | null }) => Promise<{ id: string }>;
+  onPergunta: (v: { id?: string; texto: string; ordem?: number; modelo_id?: string | null }) => Promise<void>;
+  onExcluir: (t: "anamnese_modelos" | "anamnese_perguntas", id: string) => void;
+}) {
+  const [nome, setNome] = useState("");
+  const [descricao, setDescricao] = useState("");
+  const [editId, setEditId] = useState<string | null>(null);
+  const [aberto, setAberto] = useState<string | null>(null);
+  const [nova, setNova] = useState<Record<string, string>>({});
+  const [erro, setErro] = useState("");
+
+  async function tentar(fn: () => Promise<void>) {
+    setErro("");
+    try { await fn(); } catch (e) { setErro(e instanceof Error ? e.message : "Erro ao salvar."); }
+  }
+
+  const perguntasDe = (modeloId: string) =>
+    dados.perguntas.filter((p) => p.modelo_id === modeloId).sort((a, b) => a.ordem - b.ordem);
+  const semModelo = dados.perguntas.filter((p) => !p.modelo_id);
+
+  return (
+    <div className="painel">
+      <h3>Anamneses da clínica</h3>
+      <div className="subtitulo" style={{ marginBottom: 10 }}>
+        Crie modelos de anamnese (ex.: fisioterapia, acupuntura) com suas perguntas. No portfólio você escolhe
+        qual ou quais aplicar a cada cliente.
+      </div>
+      {erro && <div className="aviso erro">{erro}</div>}
+      <div className="form-linha" style={{ gridTemplateColumns: "1fr 1fr auto auto" }}>
+        <div className="campo"><label>Nome da anamnese</label>
+          <input className="entrada" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Anamnese de fisioterapia" />
+        </div>
+        <div className="campo"><label>Descrição</label>
+          <input className="entrada" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+        </div>
+        <div className="campo"><label>&nbsp;</label>
+          <button className="btn btn-primario" onClick={() => tentar(async () => {
+            await onModelo({ id: editId || undefined, nome, descricao });
+            setEditId(null); setNome(""); setDescricao("");
+          })}>{editId ? "Salvar" : "Adicionar"}</button>
+        </div>
+        {editId && (
+          <div className="campo"><label>&nbsp;</label>
+            <button className="btn" onClick={() => { setEditId(null); setNome(""); setDescricao(""); }}>Cancelar</button>
+          </div>
+        )}
+      </div>
+
+      <div className="lista" style={{ marginTop: 10 }}>
+        {dados.modelos.map((m) => {
+          const perguntas = perguntasDe(m.id);
+          return (
+            <div key={m.id} style={{ border: "1px solid var(--borda)", borderRadius: 10, padding: 10 }}>
+              <div className="fonte-item" style={{ border: 0, padding: 0 }}>
+                <div className="info">
+                  <div className="nome">{m.nome}</div>
+                  <div className="url">{m.descricao || "sem descrição"} · {perguntas.length} pergunta(s)</div>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button className="btn" onClick={() => setAberto(aberto === m.id ? null : m.id)}>
+                    {aberto === m.id ? "Fechar perguntas" : "Perguntas"}
+                  </button>
+                  <button className="btn" onClick={() => { setEditId(m.id); setNome(m.nome); setDescricao(m.descricao || ""); }}>Editar</button>
+                  <button className="btn btn-perigo" onClick={() => onExcluir("anamnese_modelos", m.id)}>Remover</button>
+                </div>
+              </div>
+
+              {aberto === m.id && (
+                <div style={{ marginTop: 10, borderTop: "1px solid var(--borda)", paddingTop: 10 }}>
+                  <div className="lista">
+                    {perguntas.map((p) => (
+                      <div key={p.id} className="fonte-item">
+                        <div className="info">
+                          <input
+                            className="entrada"
+                            defaultValue={p.texto}
+                            onBlur={(e) => {
+                              const texto = e.target.value.trim();
+                              if (texto && texto !== p.texto)
+                                void onPergunta({ id: p.id, texto, ordem: p.ordem, modelo_id: m.id });
+                            }}
+                          />
+                        </div>
+                        <button className="btn btn-perigo" onClick={() => onExcluir("anamnese_perguntas", p.id)}>Remover</button>
+                      </div>
+                    ))}
+                    {perguntas.length === 0 && <div className="aviso vazio">Nenhuma pergunta neste modelo.</div>}
+                  </div>
+                  <div className="form-linha" style={{ gridTemplateColumns: "1fr auto", marginTop: 10 }}>
+                    <div className="campo">
+                      <label>Nova pergunta</label>
+                      <input
+                        className="entrada"
+                        placeholder="Ex.: Queixa principal / histórico de dores"
+                        value={nova[m.id] || ""}
+                        onChange={(e) => setNova({ ...nova, [m.id]: e.target.value })}
+                      />
+                    </div>
+                    <div className="campo"><label>&nbsp;</label>
+                      <button className="btn btn-primario" onClick={() => tentar(async () => {
+                        await onPergunta({ texto: nova[m.id] || "", ordem: perguntas.length, modelo_id: m.id });
+                        setNova({ ...nova, [m.id]: "" });
+                      })}>Adicionar</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {dados.modelos.length === 0 && <div className="aviso vazio">Crie a primeira anamnese da clínica.</div>}
+      </div>
+
+      {semModelo.length > 0 && (
+        <div className="aviso" style={{ marginTop: 10 }}>
+          {semModelo.length} pergunta(s) antigas não estão em nenhum modelo. Crie um modelo e recadastre-as, ou remova-as.
+        </div>
+      )}
+    </div>
+  );
+}
 function PainelAnamnese({
   dados,
   pacienteId,
