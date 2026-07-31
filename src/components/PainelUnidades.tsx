@@ -74,35 +74,36 @@ export function PainelUnidades({ aoMudar }: { aoMudar: () => void }) {
       {erro && <div className="aviso erro">{erro}</div>}
       {aviso && <div className="aviso">{aviso}</div>}
 
-      <details className="painel-bloco" style={{ marginBottom: 12 }}>
+      <details style={{ marginBottom: 12 }}>
         <summary className="btn">Nova unidade</summary>
-        <div className="grade-form" style={{ marginTop: 10 }}>
-          <label>
-            Nome da unidade
+        <div className="form-unidade">
+          <div className="campo">
+            <label>Nome da unidade</label>
             <input
+              type="text"
               value={novo.nome}
               onChange={(e) => setNovo({ ...novo, nome: e.target.value })}
               placeholder="Ex.: Estrela Vitta"
             />
-          </label>
-          <label>
-            E-mail do administrador
+          </div>
+          <div className="campo">
+            <label>E-mail do administrador</label>
             <input
               type="email"
               value={novo.email}
               onChange={(e) => setNovo({ ...novo, email: e.target.value })}
             />
-          </label>
-          <label>
-            Senha inicial
+          </div>
+          <div className="campo">
+            <label>Senha inicial</label>
             <input
               type="text"
               value={novo.senha}
               onChange={(e) => setNovo({ ...novo, senha: e.target.value })}
             />
-          </label>
-          <label>
-            Copiar base de
+          </div>
+          <div className="campo">
+            <label>Copiar base de</label>
             <select
               value={novo.copiarDe}
               onChange={(e) => setNovo({ ...novo, copiarDe: e.target.value })}
@@ -114,7 +115,7 @@ export function PainelUnidades({ aoMudar }: { aoMudar: () => void }) {
                 </option>
               ))}
             </select>
-          </label>
+          </div>
         </div>
         <button className="btn btn-primario" style={{ marginTop: 10 }} disabled={ocupado} onClick={criar}>
           Criar unidade
