@@ -117,6 +117,7 @@ type FormVisita = {
   forma_pagamento: string;
   recorrencia: "" | Recorrencia;
   sessoes: string;
+  cobranca: Cobranca;
 };
 
 const VAZIO: FormVisita = {
@@ -138,6 +139,7 @@ const VAZIO: FormVisita = {
   forma_pagamento: "",
   recorrencia: "",
   sessoes: "1",
+  cobranca: "pacote",
 };
 
 function Agenda() {
