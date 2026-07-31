@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { definirStatusUnidade, listarUnidades, removerUnidade } from "@/lib/conta.functions";
+import {
+  criarUnidadeComAdmin,
+  definirStatusUnidade,
+  listarUnidades,
+  removerUnidade,
+} from "@/lib/conta.functions";
 import type { Unidade } from "@/lib/types";
 
 const ROTULO: Record<string, string> = {
@@ -13,10 +18,13 @@ export function PainelUnidades({ aoMudar }: { aoMudar: () => void }) {
   const fnListar = useServerFn(listarUnidades);
   const fnStatus = useServerFn(definirStatusUnidade);
   const fnRemover = useServerFn(removerUnidade);
+  const fnCriar = useServerFn(criarUnidadeComAdmin);
 
   const [unidades, setUnidades] = useState<Unidade[]>([]);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const [novo, setNovo] = useState({ nome: "", email: "", senha: "", copiarDe: "" });
 
   const carregar = useCallback(async () => {
     try {
@@ -44,10 +52,75 @@ export function PainelUnidades({ aoMudar }: { aoMudar: () => void }) {
     }
   }
 
+  async function criar() {
+    setAviso("");
+    await acao(async () => {
+      await fnCriar({
+        data: {
+          nome: novo.nome,
+          email: novo.email,
+          senha: novo.senha,
+          copiarDeUnidadeId: novo.copiarDe || null,
+        },
+      });
+      setNovo({ nome: "", email: "", senha: "", copiarDe: "" });
+      setAviso("Unidade criada e liberada para acesso.");
+    });
+  }
+
   return (
     <div className="painel">
       <h3>Unidades cadastradas</h3>
       {erro && <div className="aviso erro">{erro}</div>}
+      {aviso && <div className="aviso">{aviso}</div>}
+
+      <details className="painel-bloco" style={{ marginBottom: 12 }}>
+        <summary className="btn">Nova unidade</summary>
+        <div className="grade-form" style={{ marginTop: 10 }}>
+          <label>
+            Nome da unidade
+            <input
+              value={novo.nome}
+              onChange={(e) => setNovo({ ...novo, nome: e.target.value })}
+              placeholder="Ex.: Estrela Vitta"
+            />
+          </label>
+          <label>
+            E-mail do administrador
+            <input
+              type="email"
+              value={novo.email}
+              onChange={(e) => setNovo({ ...novo, email: e.target.value })}
+            />
+          </label>
+          <label>
+            Senha inicial
+            <input
+              type="text"
+              value={novo.senha}
+              onChange={(e) => setNovo({ ...novo, senha: e.target.value })}
+            />
+          </label>
+          <label>
+            Copiar base de
+            <select
+              value={novo.copiarDe}
+              onChange={(e) => setNovo({ ...novo, copiarDe: e.target.value })}
+            >
+              <option value="">Começar vazia</option>
+              {unidades.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <button className="btn btn-primario" style={{ marginTop: 10 }} disabled={ocupado} onClick={criar}>
+          Criar unidade
+        </button>
+      </details>
+
       {unidades.length === 0 ? (
         <div className="aviso vazio">Nenhuma unidade cadastrada até agora.</div>
       ) : (
