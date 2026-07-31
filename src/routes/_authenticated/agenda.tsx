@@ -445,9 +445,13 @@ function Agenda() {
             <div className="grade-wrap">
               <div
                 className="grade"
-                style={{ gridTemplateColumns: `70px repeat(${colunas.length}, minmax(180px, 1fr))` }}
+                style={{ gridTemplateColumns: `70px minmax(200px, 1fr) repeat(${colunas.length}, minmax(180px, 1fr))` }}
               >
                 <div className="grade-cab" />
+                <div className="grade-cab">
+                  <strong>Todas as agendas</strong>
+                  <span>Resumo do dia · {visitasDoDia.length} visita(s)</span>
+                </div>
                 {colunas.map((c) => (
                   <div key={c.id} className="grade-cab">
                     <strong>{c.nome}</strong>
@@ -462,6 +466,43 @@ function Agenda() {
                 {slots.map((m) => (
                   <div key={m} style={{ display: "contents" }}>
                     <div className="grade-hora">{paraHora(m)}</div>
+                    {(() => {
+                      const passoSlot = slots.length > 1 ? slots[1] - slots[0] : PASSO;
+                      const noSlot = visitasDoDia.filter((x) => {
+                        const ini = paraMin(x.hora_inicio!);
+                        return ini >= m && ini < m + passoSlot;
+                      });
+                      return (
+                        <div className="grade-celula resumo">
+                          {noSlot.length === 0 ? (
+                            <span className="resumo-vazio">—</span>
+                          ) : (
+                            noSlot.map((v) => (
+                              <button
+                                key={"res" + v.id}
+                                type="button"
+                                className="resumo-item"
+                                style={{ borderLeftColor: corEspecialidade(v.especialidade_id) }}
+                                onClick={() => abrirEdicao(v)}
+                              >
+                                <strong>{nomePaciente(v.paciente_id)}</strong>
+                                <span>
+                                  {v.hora_inicio}–{v.hora_fim}
+                                  {" · "}
+                                  {dados?.especialidades.find((e) => e.id === v.especialidade_id)?.nome ||
+                                    "Sem especialidade"}
+                                </span>
+                                <span>
+                                  {dados?.especialistas.find((e) => e.id === v.especialista_id)?.nome || "Sem especialista"}
+                                  {" · "}
+                                  {dados?.salas.find((s) => s.id === v.sala_id)?.nome || "sem sala"}
+                                </span>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      );
+                    })()}
                     {colunas.map((c) => {
                       const dentro = m >= paraMin(c.hora_inicio) && m < paraMin(c.hora_fim);
                       const v = visitasDoDia.find(
