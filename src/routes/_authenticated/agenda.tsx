@@ -684,7 +684,6 @@ function Agenda() {
             abrirNova({ paciente_id: pacienteId });
           }}
           onAbrirVisita={abrirEdicao}
-          onPergunta={async (v) => { await fnPergunta({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onAnamnese={async (v) => { await fnAnamnese({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onRelatorio={async (v) => { await fnRelatorio({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onVincularModelos={async (v) => { await fnVincularModelos({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
