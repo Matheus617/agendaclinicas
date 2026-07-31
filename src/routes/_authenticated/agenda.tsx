@@ -1048,6 +1048,10 @@ function Clientes({
   onPagamento,
   onAgendar,
   onAbrirVisita,
+  onPergunta,
+  onAnamnese,
+  onRelatorio,
+  onExcluir,
 }: {
   dados: AgendaDados;
   onSalvarCliente: (v: {
@@ -1064,6 +1068,17 @@ function Clientes({
   onPagamento: (v: { id: string; pagamento: PagamentoStatus; forma_pagamento?: string | null }) => Promise<void>;
   onAgendar: (pacienteId: string) => void;
   onAbrirVisita: (v: Visita) => void;
+  onPergunta: (v: { id?: string; texto: string; ordem?: number }) => Promise<void>;
+  onAnamnese: (v: { paciente_id: string; respostas: { pergunta_id: string; resposta: string }[] }) => Promise<void>;
+  onRelatorio: (v: {
+    id?: string;
+    paciente_id: string;
+    visita_id?: string | null;
+    especialista_id?: string | null;
+    data: string;
+    texto: string;
+  }) => Promise<void>;
+  onExcluir: (t: "anamnese_perguntas" | "relatorios_sessao", id: string) => void;
 }) {
   const [busca, setBusca] = useState("");
   const [selId, setSelId] = useState<string | null>(dados.pacientes[0]?.id ?? null);
