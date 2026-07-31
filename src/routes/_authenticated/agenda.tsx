@@ -97,6 +97,13 @@ function mascaraWhatsapp(valor: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
+type Cobranca = "pacote" | "primeira" | "sessao";
+const COBRANCAS: { valor: Cobranca; rotulo: string; ajuda: string }[] = [
+  { valor: "pacote", rotulo: "Pacote quitado agora (todas as sessões pagas)", ajuda: "Todas as sessões geradas já entram como pagas." },
+  { valor: "primeira", rotulo: "Entrada paga hoje (demais em aberto)", ajuda: "Apenas a primeira sessão fica paga; as próximas ficam pendentes." },
+  { valor: "sessao", rotulo: "Pagamento sessão a sessão (tudo em aberto)", ajuda: "Nenhuma sessão é quitada agora; dê baixa a cada atendimento." },
+];
+
 type FormVisita = {
   id?: string;
   paciente_id: string;
