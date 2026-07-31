@@ -1576,6 +1576,8 @@ function Cadastros({
         </div>
       </div>
 
+      <CadastroAnamneses dados={dados} onModelo={onModelo} onPergunta={onPergunta} onExcluir={onExcluir} />
+
       <div className="painel">
         <h3>Clientes</h3>
         <div className="lista">
