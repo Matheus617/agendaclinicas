@@ -701,7 +701,11 @@ function Agenda() {
           onEspecialidade={async (v) => { await fnEspecialidade({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onSala={async (v) => { await fnSala({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onEspecialista={async (v) => { await fnEspecialista({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
-          onModelo={async (v) => { await fnModelo({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onModelo={async (v) => {
+            const r = await fnModelo({ data: { ...v, unidadeId: unidadeSel || null } });
+            await carregar();
+            return r;
+          }}
           onPergunta={async (v) => { await fnPergunta({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onExcluir={excluir}
         />
