@@ -718,6 +718,8 @@ function Agenda() {
 
             {erroForm && <div className="aviso erro">{erroForm}</div>}
 
+            {form.paciente_id && <HistoricoCliente dados={dados} pacienteId={form.paciente_id} visitaAtualId={form.id} />}
+
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 12 }}>
               {form.id && (
                 <button type="button" className="btn btn-perigo" onClick={() => { const id = form.id!; setForm(null); void excluir("visitas", id); }}>
