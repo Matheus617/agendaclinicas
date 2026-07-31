@@ -141,6 +141,32 @@ export type AgendaDados = {
   perguntas: PerguntaAnamnese[];
   respostas: RespostaAnamnese[];
   relatorios: RelatorioSessao[];
+  modelos: ModeloAnamnese[];
+  pacienteModelos: PacienteModelo[];
+  arquivos: ArquivoCliente[];
+};
+
+export type ModeloAnamnese = {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  ativo: boolean;
+};
+
+export type PacienteModelo = {
+  id: string;
+  paciente_id: string;
+  modelo_id: string;
+};
+
+export type ArquivoCliente = {
+  id: string;
+  paciente_id: string;
+  nome: string;
+  caminho: string;
+  tipo: string | null;
+  tamanho: number | null;
+  created_at: string | null;
 };
 
 export type PerguntaAnamnese = {
@@ -149,6 +175,7 @@ export type PerguntaAnamnese = {
   tipo: string;
   ordem: number;
   ativo: boolean;
+  modelo_id: string | null;
 };
 
 export type RespostaAnamnese = {
