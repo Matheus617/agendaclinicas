@@ -1236,26 +1236,36 @@ function Cadastros({
           <div className="campo"><label>Contato</label><input className="entrada" value={pro.contato} onChange={(e) => setPro({ ...pro, contato: e.target.value })} /></div>
           <div className="campo">
             <label>Especialidades</label>
-            <div className="dias">
-              {dados.especialidades.map((x) => (
-                <button
-                  key={x.id}
-                  type="button"
-                  className={`chip ${pro.especialidades.includes(x.id) ? "ativo" : ""}`}
-                  onClick={() =>
-                    setPro({
-                      ...pro,
-                      especialidades: pro.especialidades.includes(x.id)
-                        ? pro.especialidades.filter((y) => y !== x.id)
-                        : [...pro.especialidades, x.id],
-                    })
-                  }
-                >
-                  {x.nome}
-                </button>
-              ))}
-              {dados.especialidades.length === 0 && <span className="url">Cadastre uma especialidade primeiro.</span>}
-            </div>
+            <details className="menu-multi">
+              <summary className="entrada">
+                {pro.especialidades.length === 0
+                  ? "Selecionar especialidades"
+                  : dados.especialidades
+                      .filter((x) => pro.especialidades.includes(x.id))
+                      .map((x) => x.nome)
+                      .join(", ")}
+              </summary>
+              <div className="menu-multi-lista">
+                {dados.especialidades.map((x) => (
+                  <label key={x.id} className="menu-multi-item">
+                    <input
+                      type="checkbox"
+                      checked={pro.especialidades.includes(x.id)}
+                      onChange={() =>
+                        setPro({
+                          ...pro,
+                          especialidades: pro.especialidades.includes(x.id)
+                            ? pro.especialidades.filter((y) => y !== x.id)
+                            : [...pro.especialidades, x.id],
+                        })
+                      }
+                    />
+                    <span>{x.nome}</span>
+                  </label>
+                ))}
+                {dados.especialidades.length === 0 && <span className="url">Cadastre uma especialidade primeiro.</span>}
+              </div>
+            </details>
           </div>
           <div className="campo">
             <label>Sala padrão</label>
