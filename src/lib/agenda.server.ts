@@ -1,0 +1,90 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import { carregarContexto } from "./conta.server";
+import type { AgendaDados, Especialidade, Especialista, Paciente, Sala, Visita } from "./types";
+
+type Cliente = SupabaseClient<Database>;
+
+export async function resolverUnidade(
+  supabase: Cliente,
+  userId: string,
+  email: string,
+  unidadeId?: string | null,
+): Promise<string> {
+  const ctx = await carregarContexto(supabase, userId, email);
+  if (ctx.papel === "master") {
+    if (unidadeId) return unidadeId;
+    if (ctx.unidade) return ctx.unidade.id;
+    const { data } = await supabase
+      .from("unidades")
+      .select("id")
+      .eq("status", "aprovada")
+      .order("created_at")
+      .limit(1);
+    if (data && data[0]) return data[0].id;
+    throw new Error("Nenhuma unidade disponível.");
+  }
+  if (!ctx.unidade) throw new Error("Cadastre sua unidade antes de usar a agenda.");
+  if (ctx.unidade.status !== "aprovada") throw new Error("Unidade aguardando aprovação.");
+  return ctx.unidade.id;
+}
+
+export async function carregarAgenda(
+  supabase: Cliente,
+  unidadeId: string,
+  de: string,
+  ate: string,
+): Promise<AgendaDados> {
+  const [esp, salas, profs, pacientes, visitas] = await Promise.all([
+    supabase.from("especialidades").select("id, nome, cor").eq("unidade_id", unidadeId).order("nome"),
+    supabase.from("salas").select("id, nome, observacao").eq("unidade_id", unidadeId).order("nome"),
+    supabase
+      .from("especialistas")
+      .select(
+        "id, nome, contato, especialidade_id, sala_id, dias_semana, hora_inicio, hora_fim, duracao_min, ativo",
+      )
+      .eq("unidade_id", unidadeId)
+      .order("nome"),
+    supabase
+      .from("pacientes")
+      .select("id, nome, telefone, email, idade, observacoes")
+      .eq("unidade_id", unidadeId)
+      .order("nome"),
+    supabase
+      .from("visitas")
+      .select(
+        "id, paciente_id, especialista_id, sala_id, especialidade_id, data, hora_inicio, hora_fim, etapa, origem, valor, observacoes",
+      )
+      .eq("unidade_id", unidadeId)
+      .or(`and(data.gte.${de},data.lte.${ate}),data.is.null`)
+      .order("hora_inicio", { nullsFirst: true }),
+  ]);
+
+  const erro = esp.error || salas.error || profs.error || pacientes.error || visitas.error;
+  if (erro) throw new Error(erro.message);
+
+  return {
+    unidadeId,
+    especialidades: (esp.data || []) as Especialidade[],
+    salas: (salas.data || []) as Sala[],
+    especialistas: (profs.data || []) as Especialista[],
+    pacientes: (pacientes.data || []) as Paciente[],
+    visitas: (visitas.data || []) as Visita[],
+  };
+}
+
+export function conflito(
+  visitas: Visita[],
+  nova: { id?: string; data: string; hora_inicio: string; hora_fim: string; especialista_id: string | null; sala_id: string | null },
+) {
+  return visitas.find((v) => {
+    if (v.id === nova.id) return false;
+    if (v.data !== nova.data || !v.hora_inicio || !v.hora_fim) return false;
+    if (v.etapa === "perdido" || v.etapa === "faltou") return false;
+    const mesmo =
+      (nova.especialista_id && v.especialista_id === nova.especialista_id) ||
+      (nova.sala_id && v.sala_id === nova.sala_id);
+    if (!mesmo) return false;
+    return nova.hora_inicio < v.hora_fim && v.hora_inicio < nova.hora_fim;
+  });
+}
