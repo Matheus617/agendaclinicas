@@ -466,6 +466,7 @@ export type Database = {
       pacientes: {
         Row: {
           created_at: string
+          data_nascimento: string | null
           email: string | null
           id: string
           idade: string | null
@@ -480,6 +481,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          data_nascimento?: string | null
           email?: string | null
           id?: string
           idade?: string | null
@@ -494,6 +496,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          data_nascimento?: string | null
           email?: string | null
           id?: string
           idade?: string | null
