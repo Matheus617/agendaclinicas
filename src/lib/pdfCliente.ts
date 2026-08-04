@@ -53,7 +53,11 @@ export function exportarProntuarioPdf(dados: AgendaDados, pacienteId: string) {
   paragrafo(
     [
       cliente.telefone || "sem telefone",
-      cliente.idade ? `${cliente.idade} anos` : null,
+      cliente.data_nascimento
+        ? `Nascimento: ${cliente.data_nascimento.split("-").reverse().join("/")}`
+        : cliente.idade
+          ? `${cliente.idade} anos`
+          : null,
       cliente.email || null,
     ]
       .filter(Boolean)
