@@ -489,6 +489,8 @@ function Agenda() {
       | "salas"
       | "especialistas"
       | "especialidades"
+      | "servicos"
+      | "produtos"
       | "anamnese_perguntas"
       | "anamnese_modelos"
       | "relatorios_sessao",
