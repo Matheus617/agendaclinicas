@@ -1127,7 +1127,7 @@ function deCliente(p: Paciente): FormCliente {
     nome: p.nome,
     telefone: p.telefone || "",
     email: p.email || "",
-    idade: p.idade || "",
+    data_nascimento: p.data_nascimento || "",
     observacoes: p.observacoes || "",
     plano_pagamento: p.plano_pagamento || "",
     sessoes_contratadas: String(p.sessoes_contratadas ?? 0),
@@ -1157,7 +1157,7 @@ function Clientes({
     nome: string;
     telefone?: string;
     email?: string;
-    idade?: string;
+    data_nascimento?: string | null;
     observacoes?: string;
     plano_pagamento?: string | null;
     sessoes_contratadas?: number | null;
@@ -1233,7 +1233,7 @@ function Clientes({
         nome,
         telefone: form.telefone.trim(),
         email: form.email.trim(),
-        idade: form.idade.trim(),
+        data_nascimento: form.data_nascimento || null,
         observacoes: form.observacoes.trim(),
         plano_pagamento: form.plano_pagamento.trim() || null,
         sessoes_contratadas: Number(form.sessoes_contratadas) || 0,
@@ -1285,7 +1285,7 @@ function Clientes({
                 <h3 style={{ margin: 0 }}>{cliente.nome}</h3>
                 <div className="subtitulo">
                   {cliente.telefone || "sem telefone"}
-                  {cliente.idade ? ` · ${cliente.idade} anos` : ""}
+                  {resumoIdade(cliente) ? ` · ${resumoIdade(cliente)}` : ""}
                   {cliente.email ? ` · ${cliente.email}` : ""}
                 </div>
               </div>
@@ -1321,7 +1321,7 @@ function Clientes({
               <div className="form-linha">
                 <div className="campo"><label>Nome</label><input className="entrada" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} /></div>
                 <div className="campo"><label>Telefone WhatsApp</label><input className="entrada" inputMode="numeric" maxLength={16} value={form.telefone} onChange={(e) => setForm({ ...form, telefone: mascaraWhatsapp(e.target.value) })} /></div>
-                <div className="campo"><label>Idade</label><input className="entrada" value={form.idade} onChange={(e) => setForm({ ...form, idade: e.target.value })} /></div>
+                <div className="campo"><label>Data de nascimento</label><input className="entrada" type="date" value={form.data_nascimento} onChange={(e) => setForm({ ...form, data_nascimento: e.target.value })} /></div>
               </div>
               <div className="form-linha">
                 <div className="campo"><label>E-mail</label><input className="entrada" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
@@ -1667,7 +1667,7 @@ function Cadastros({
             <div key={p.id} className="fonte-item">
               <div className="info">
                 <div className="nome">{p.nome}</div>
-                <div className="url">{[p.telefone, p.idade ? `${p.idade} anos` : "", p.email].filter(Boolean).join(" · ")}</div>
+                <div className="url">{[p.telefone, resumoIdade(p), p.email].filter(Boolean).join(" · ")}</div>
               </div>
               <button className="btn btn-perigo" onClick={() => onExcluir("pacientes", p.id)}>Remover</button>
             </div>
