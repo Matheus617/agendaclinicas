@@ -112,6 +112,8 @@ export type Visita = {
   especialista_id: string | null;
   sala_id: string | null;
   especialidade_id: string | null;
+  servico_id: string | null;
+  vendedor: string | null;
   data: string | null;
   hora_inicio: string | null;
   hora_fim: string | null;
@@ -132,6 +134,54 @@ export const PAGAMENTO_ROTULO: Record<PagamentoStatus, string> = {
   isento: "Isento",
 };
 
+export const ORIGENS = [
+  "Instagram",
+  "Facebook",
+  "WhatsApp",
+  "Google",
+  "Indicação",
+  "Passou na porta",
+  "Retorno de cliente",
+  "Outro",
+] as const;
+
+export const FORMAS_PAGAMENTO = [
+  "Pix",
+  "Dinheiro",
+  "Cartão de débito",
+  "Cartão de crédito",
+  "Transferência",
+  "Plano de sessões",
+  "Outro",
+] as const;
+
+export type Servico = {
+  id: string;
+  nome: string;
+  especialidade_id: string | null;
+  duracao_min: number;
+  valor: number;
+  ativo: boolean;
+};
+
+export type Produto = {
+  id: string;
+  nome: string;
+  valor: number;
+  comissao_pct: number;
+  ativo: boolean;
+};
+
+export type VisitaProduto = {
+  id: string;
+  visita_id: string;
+  produto_id: string | null;
+  nome: string;
+  quantidade: number;
+  valor_unit: number;
+  comissao_pct: number;
+};
+
 export type AgendaDados = {
   unidadeId: string;
   especialidades: Especialidade[];
@@ -139,6 +189,9 @@ export type AgendaDados = {
   especialistas: Especialista[];
   pacientes: Paciente[];
   visitas: Visita[];
+  servicos: Servico[];
+  produtos: Produto[];
+  visitaProdutos: VisitaProduto[];
   perguntas: PerguntaAnamnese[];
   respostas: RespostaAnamnese[];
   relatorios: RelatorioSessao[];
