@@ -187,6 +187,7 @@ function Agenda() {
   const [unidadeSel, setUnidadeSel] = useState<string>("");
 
   const [aba, setAba] = useState<"agenda" | "fluxo" | "clientes" | "cadastros">("agenda");
+  const [focoCliente, setFocoCliente] = useState<string | null>(null);
   const [dia, setDia] = useState(hojeIso());
   const [dados, setDados] = useState<AgendaDados | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -671,6 +672,7 @@ function Agenda() {
       {aba === "clientes" && dados && (
         <Clientes
           dados={dados}
+          pacienteFoco={focoCliente}
           onSalvarCliente={async (v) => {
             await fnPaciente({ data: { ...v, unidadeId: unidadeSel || null } });
             await carregar();
