@@ -554,6 +554,47 @@ export type Database = {
           },
         ]
       }
+      produtos: {
+        Row: {
+          ativo: boolean
+          comissao_pct: number
+          created_at: string
+          id: string
+          nome: string
+          unidade_id: string
+          updated_at: string
+          valor: number
+        }
+        Insert: {
+          ativo?: boolean
+          comissao_pct?: number
+          created_at?: string
+          id?: string
+          nome: string
+          unidade_id: string
+          updated_at?: string
+          valor?: number
+        }
+        Update: {
+          ativo?: boolean
+          comissao_pct?: number
+          created_at?: string
+          id?: string
+          nome?: string
+          unidade_id?: string
+          updated_at?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produtos_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       relatorios_sessao: {
         Row: {
           created_at: string
@@ -657,6 +698,57 @@ export type Database = {
           },
         ]
       }
+      servicos: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          duracao_min: number
+          especialidade_id: string | null
+          id: string
+          nome: string
+          unidade_id: string
+          updated_at: string
+          valor: number
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          duracao_min?: number
+          especialidade_id?: string | null
+          id?: string
+          nome: string
+          unidade_id: string
+          updated_at?: string
+          valor?: number
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          duracao_min?: number
+          especialidade_id?: string | null
+          id?: string
+          nome?: string
+          unidade_id?: string
+          updated_at?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "servicos_especialidade_id_fkey"
+            columns: ["especialidade_id"]
+            isOneToOne: false
+            referencedRelation: "especialidades"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "servicos_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unidades: {
         Row: {
           created_at: string
@@ -705,6 +797,67 @@ export type Database = {
         }
         Relationships: []
       }
+      visita_produtos: {
+        Row: {
+          comissao_pct: number
+          created_at: string
+          id: string
+          nome: string
+          produto_id: string | null
+          quantidade: number
+          unidade_id: string
+          updated_at: string
+          valor_unit: number
+          visita_id: string
+        }
+        Insert: {
+          comissao_pct?: number
+          created_at?: string
+          id?: string
+          nome: string
+          produto_id?: string | null
+          quantidade?: number
+          unidade_id: string
+          updated_at?: string
+          valor_unit?: number
+          visita_id: string
+        }
+        Update: {
+          comissao_pct?: number
+          created_at?: string
+          id?: string
+          nome?: string
+          produto_id?: string | null
+          quantidade?: number
+          unidade_id?: string
+          updated_at?: string
+          valor_unit?: number
+          visita_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visita_produtos_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visita_produtos_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visita_produtos_visita_id_fkey"
+            columns: ["visita_id"]
+            isOneToOne: false
+            referencedRelation: "visitas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       visitas: {
         Row: {
           created_at: string
@@ -723,9 +876,11 @@ export type Database = {
           pagamento: string
           pago_em: string | null
           sala_id: string | null
+          servico_id: string | null
           unidade_id: string
           updated_at: string
           valor: number | null
+          vendedor: string | null
         }
         Insert: {
           created_at?: string
@@ -744,9 +899,11 @@ export type Database = {
           pagamento?: string
           pago_em?: string | null
           sala_id?: string | null
+          servico_id?: string | null
           unidade_id: string
           updated_at?: string
           valor?: number | null
+          vendedor?: string | null
         }
         Update: {
           created_at?: string
@@ -765,9 +922,11 @@ export type Database = {
           pagamento?: string
           pago_em?: string | null
           sala_id?: string | null
+          servico_id?: string | null
           unidade_id?: string
           updated_at?: string
           valor?: number | null
+          vendedor?: string | null
         }
         Relationships: [
           {
@@ -796,6 +955,13 @@ export type Database = {
             columns: ["sala_id"]
             isOneToOne: false
             referencedRelation: "salas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visitas_servico_id_fkey"
+            columns: ["servico_id"]
+            isOneToOne: false
+            referencedRelation: "servicos"
             referencedColumns: ["id"]
           },
           {

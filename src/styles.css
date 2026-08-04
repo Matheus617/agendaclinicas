@@ -333,6 +333,15 @@ input[type="color"].entrada { padding: 4px; height: 40px; cursor: pointer; }
 .grade-celula.ultima { background: color-mix(in srgb, var(--alerta, #d98a00) 14%, transparent); border-left-color: var(--alerta, #d98a00); }
 .grade-celula.resumo { display: flex; flex-direction: column; gap: 4px; padding: 4px; background: var(--bg-2); cursor: default; align-items: stretch; }
 .grade-celula.resumo:hover { background: var(--bg-2); }
+.grade-celula.multi { display: flex; flex-direction: column; gap: 4px; padding: 4px; align-items: stretch; cursor: default; }
+.grade-item { text-align: left; display: flex; flex-direction: column; gap: 1px; padding: 4px 6px; border: 1px solid var(--borda);
+  border-left: 4px solid var(--acento); border-radius: 8px; background: var(--bg-1); cursor: pointer; }
+.grade-item:hover { background: var(--acento-suave); }
+.grade-item strong { font-size: 12px; }
+.grade-item span { font-size: 10px; color: var(--texto-fraco); }
+.grade-item.ultima { background: color-mix(in srgb, var(--alerta, #d98a00) 14%, transparent); border-left-color: var(--alerta, #d98a00); }
+.grade-add { font-size: 10px; color: var(--texto-fraco); border: 1px dashed var(--borda); border-radius: 8px; padding: 2px; background: transparent; cursor: pointer; }
+.grade-add:hover { background: var(--acento-suave); }
 .resumo-vazio { color: var(--texto-fraco); font-size: 11px; opacity: .5; }
 .resumo-item { text-align: left; display: flex; flex-direction: column; gap: 1px; padding: 4px 6px; border: 1px solid var(--borda);
   border-left: 4px solid var(--acento); border-radius: 8px; background: var(--bg-1); cursor: pointer; }

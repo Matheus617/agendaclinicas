@@ -10,10 +10,13 @@ import type {
   Paciente,
   PacienteModelo,
   PerguntaAnamnese,
+  Produto,
   RelatorioSessao,
   RespostaAnamnese,
   Sala,
+  Servico,
   Visita,
+  VisitaProduto,
 } from "./types";
 
 type Cliente = SupabaseClient<Database>;
@@ -48,7 +51,7 @@ export async function carregarAgenda(
   de: string,
   ate: string,
 ): Promise<AgendaDados> {
-  const [esp, salas, profs, pacientes, visitas, perguntas, respostas, relatorios, modelos, pacModelos, arquivos] =
+  const [esp, salas, profs, pacientes, visitas, perguntas, respostas, relatorios, modelos, pacModelos, arquivos, servicos, produtos, itens] =
     await Promise.all([
     supabase.from("especialidades").select("id, nome, cor").eq("unidade_id", unidadeId).order("nome"),
     supabase.from("salas").select("id, nome, observacao").eq("unidade_id", unidadeId).order("nome"),
@@ -69,7 +72,7 @@ export async function carregarAgenda(
     supabase
       .from("visitas")
       .select(
-        "id, paciente_id, especialista_id, sala_id, especialidade_id, data, hora_inicio, hora_fim, etapa, origem, valor, observacoes, pagamento, forma_pagamento, pago_em",
+        "id, paciente_id, especialista_id, sala_id, especialidade_id, servico_id, vendedor, data, hora_inicio, hora_fim, etapa, origem, valor, observacoes, pagamento, forma_pagamento, pago_em",
       )
       .eq("unidade_id", unidadeId)
       .or(`and(data.gte.${de},data.lte.${ate}),data.is.null`)
@@ -102,6 +105,20 @@ export async function carregarAgenda(
       .select("id, paciente_id, nome, caminho, tipo, tamanho, created_at")
       .eq("unidade_id", unidadeId)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("servicos")
+      .select("id, nome, especialidade_id, duracao_min, valor, ativo")
+      .eq("unidade_id", unidadeId)
+      .order("nome"),
+    supabase
+      .from("produtos")
+      .select("id, nome, valor, comissao_pct, ativo")
+      .eq("unidade_id", unidadeId)
+      .order("nome"),
+    supabase
+      .from("visita_produtos")
+      .select("id, visita_id, produto_id, nome, quantidade, valor_unit, comissao_pct")
+      .eq("unidade_id", unidadeId),
   ]);
 
   const erro =
@@ -115,7 +132,10 @@ export async function carregarAgenda(
     relatorios.error ||
     modelos.error ||
     pacModelos.error ||
-    arquivos.error;
+    arquivos.error ||
+    servicos.error ||
+    produtos.error ||
+    itens.error;
   if (erro) throw new Error(erro.message);
 
   return {
@@ -125,6 +145,9 @@ export async function carregarAgenda(
     especialistas: (profs.data || []) as Especialista[],
     pacientes: (pacientes.data || []) as Paciente[],
     visitas: (visitas.data || []) as Visita[],
+    servicos: (servicos.data || []) as Servico[],
+    produtos: (produtos.data || []) as Produto[],
+    visitaProdutos: (itens.data || []) as VisitaProduto[],
     perguntas: (perguntas.data || []) as PerguntaAnamnese[],
     respostas: (respostas.data || []) as RespostaAnamnese[],
     relatorios: (relatorios.data || []) as RelatorioSessao[],
@@ -146,7 +169,8 @@ export function conflito(
       (nova.especialista_id && v.especialista_id === nova.especialista_id) ||
       (nova.sala_id && v.sala_id === nova.sala_id);
     if (!mesmo) return false;
-    return nova.hora_inicio < v.hora_fim && v.hora_inicio < nova.hora_fim;
+    // Horários podem se intercalar (ex.: 14:00 e 14:30). Só bloqueia início idêntico.
+    return v.hora_inicio === nova.hora_inicio;
   });
 }
 
@@ -157,7 +181,7 @@ function sobrepoe(
   if (v.id === nova.id) return false;
   if (v.data !== nova.data || !v.hora_inicio || !v.hora_fim) return false;
   if (v.etapa === "perdido" || v.etapa === "faltou") return false;
-  return nova.hora_inicio < v.hora_fim && v.hora_inicio < nova.hora_fim;
+  return v.hora_inicio === nova.hora_inicio;
 }
 
 /**

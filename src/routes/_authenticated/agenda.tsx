@@ -11,6 +11,8 @@ import {
   salvarPaciente,
   salvarSala,
   salvarVisita,
+  salvarServico,
+  salvarProduto,
   salvarPerguntaAnamnese,
   salvarAnamnese,
   salvarRelatorioSessao,
@@ -29,6 +31,8 @@ import {
   ETAPA_ROTULO,
   PAGAMENTOS,
   PAGAMENTO_ROTULO,
+  ORIGENS,
+  FORMAS_PAGAMENTO,
   type AgendaDados,
   type Etapa,
   type Paciente,
@@ -109,6 +113,19 @@ function mascaraWhatsapp(valor: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
+function valorLista(lista: readonly string[], valor: string) {
+  if (!valor) return "";
+  return lista.includes(valor) ? valor : "Outro";
+}
+
+function totalProdutos(itens: { quantidade: number; valor_unit: number }[]) {
+  return itens.reduce((s, i) => s + i.quantidade * i.valor_unit, 0);
+}
+
+function comissaoProdutos(itens: { quantidade: number; valor_unit: number; comissao_pct: number }[]) {
+  return itens.reduce((s, i) => s + (i.quantidade * i.valor_unit * i.comissao_pct) / 100, 0);
+}
+
 type Cobranca = "pacote" | "primeira" | "sessao";
 const COBRANCAS: { valor: Cobranca; rotulo: string; ajuda: string }[] = [
   { valor: "pacote", rotulo: "Pacote quitado agora (todas as sessões pagas)", ajuda: "Todas as sessões geradas já entram como pagas." },
@@ -116,15 +133,27 @@ const COBRANCAS: { valor: Cobranca; rotulo: string; ajuda: string }[] = [
   { valor: "sessao", rotulo: "Pagamento sessão a sessão (tudo em aberto)", ajuda: "Nenhuma sessão é quitada agora; dê baixa a cada atendimento." },
 ];
 
+type ItemVenda = {
+  produto_id: string;
+  nome: string;
+  quantidade: number;
+  valor_unit: number;
+  comissao_pct: number;
+};
+
 type FormVisita = {
   id?: string;
   paciente_id: string;
+  buscaCliente: string;
   nomeNovo: string;
   telefoneNovo: string;
   nascNovo: string;
   especialista_id: string;
   sala_id: string;
   especialidade_id: string;
+  servico_id: string;
+  vendedor: string;
+  produtos: ItemVenda[];
   data: string;
   hora_inicio: string;
   hora_fim: string;
@@ -141,12 +170,16 @@ type FormVisita = {
 
 const VAZIO: FormVisita = {
   paciente_id: "",
+  buscaCliente: "",
   nomeNovo: "",
   telefoneNovo: "",
   nascNovo: "",
   especialista_id: "",
   sala_id: "",
   especialidade_id: "",
+  servico_id: "",
+  vendedor: "",
+  produtos: [],
   data: "",
   hora_inicio: "",
   hora_fim: "",
@@ -170,6 +203,8 @@ function Agenda() {
   const fnSala = useServerFn(salvarSala);
   const fnEspecialista = useServerFn(salvarEspecialista);
   const fnPaciente = useServerFn(salvarPaciente);
+  const fnServico = useServerFn(salvarServico);
+  const fnProduto = useServerFn(salvarProduto);
   const fnPagamento = useServerFn(confirmarPagamento);
   const fnPergunta = useServerFn(salvarPerguntaAnamnese);
   const fnAnamnese = useServerFn(salvarAnamnese);
@@ -318,12 +353,24 @@ function Agenda() {
     setForm({
       id: v.id,
       paciente_id: v.paciente_id || "",
+      buscaCliente: "",
       nomeNovo: "",
       telefoneNovo: "",
       nascNovo: "",
       especialista_id: v.especialista_id || "",
       sala_id: v.sala_id || "",
       especialidade_id: v.especialidade_id || "",
+      servico_id: v.servico_id || "",
+      vendedor: v.vendedor || "",
+      produtos: (dados?.visitaProdutos || [])
+        .filter((i) => i.visita_id === v.id)
+        .map((i) => ({
+          produto_id: i.produto_id || "",
+          nome: i.nome,
+          quantidade: i.quantidade,
+          valor_unit: Number(i.valor_unit) || 0,
+          comissao_pct: Number(i.comissao_pct) || 0,
+        })),
       data: v.data || "",
       hora_inicio: v.hora_inicio || "",
       hora_fim: v.hora_fim || "",
@@ -399,6 +446,15 @@ function Agenda() {
             especialista_id: form.especialista_id || null,
             sala_id: form.sala_id || null,
             especialidade_id: form.especialidade_id || null,
+            servico_id: form.servico_id || null,
+            vendedor: form.vendedor.trim() || null,
+            produtos: form.produtos.map((p) => ({
+              produto_id: p.produto_id || null,
+              nome: p.nome,
+              quantidade: p.quantidade,
+              valor_unit: p.valor_unit,
+              comissao_pct: p.comissao_pct,
+            })),
             data: dataSessao || null,
             hora_inicio: form.hora_inicio || null,
             hora_fim: horaFim || null,
@@ -433,6 +489,8 @@ function Agenda() {
       | "salas"
       | "especialistas"
       | "especialidades"
+      | "servicos"
+      | "produtos"
       | "anamnese_perguntas"
       | "anamnese_modelos"
       | "relatorios_sessao",
@@ -571,41 +629,54 @@ function Agenda() {
                     })()}
                     {colunas.map((c) => {
                       const dentro = m >= paraMin(c.hora_inicio) && m < paraMin(c.hora_fim);
-                      const v = visitasDoDia.find(
-                        (x) =>
-                          (x.especialidade_id || "") === c.id &&
-                          x.hora_inicio &&
-                          paraMin(x.hora_inicio) <= m &&
-                          m < paraMin(x.hora_fim || x.hora_inicio),
-                      );
-                      if (v) {
-                        const iniMin = paraMin(v.hora_inicio!);
-                        const passoSlot = slots.length > 1 ? slots[1] - slots[0] : 30;
-                        const inicio =
-                          (iniMin > m - passoSlot && iniMin <= m) || (m === slots[0] && iniMin < m);
-                        const ultima = inicio && semProxima(v);
+                      const passoSlot = slots.length > 1 ? slots[1] - slots[0] : PASSO;
+                      const naColuna = visitasDoDia.filter((x) => {
+                        if ((x.especialidade_id || "") !== c.id || !x.hora_inicio) return false;
+                        const ini = paraMin(x.hora_inicio);
+                        return ini >= m && ini < m + passoSlot;
+                      });
+                      if (naColuna.length > 0) {
                         return (
-                          <button
-                            key={(c.id || "sem") + m}
-                            className={`grade-celula ocupada ${inicio ? "inicio" : "cont"} ${ultima ? "ultima" : ""}`}
-                            title={ultima ? "Sem próximas visitas agendadas — ofereça um novo pacote" : undefined}
-                            style={{ borderLeftColor: c.cor }}
-                            onClick={() => abrirEdicao(v)}
-                          >
-                            {inicio && (
-                              <>
-                                <strong>{nomePaciente(v.paciente_id)}</strong>
-                                <span>
-                                  {v.hora_inicio}–{v.hora_fim} · {ETAPA_ROTULO[v.etapa]}
-                                </span>
-                                <span>
-                                  {dados?.especialistas.find((e) => e.id === v.especialista_id)?.nome ||
-                                    "Sem especialista"}
-                                </span>
-                                {ultima && <span className="selo-ultima">Última sessão · ofertar pacote</span>}
-                              </>
+                          <div key={(c.id || "sem") + m} className="grade-celula ocupada inicio multi">
+                            {naColuna.map((v) => {
+                              const ultima = semProxima(v);
+                              return (
+                                <button
+                                  key={v.id}
+                                  type="button"
+                                  className={`grade-item ${ultima ? "ultima" : ""}`}
+                                  title={ultima ? "Sem próximas visitas agendadas — ofereça um novo pacote" : undefined}
+                                  style={{ borderLeftColor: c.cor }}
+                                  onClick={() => abrirEdicao(v)}
+                                >
+                                  <strong>{nomePaciente(v.paciente_id)}</strong>
+                                  <span>
+                                    {v.hora_inicio}–{v.hora_fim} · {ETAPA_ROTULO[v.etapa]}
+                                  </span>
+                                  <span>
+                                    {dados?.especialistas.find((e) => e.id === v.especialista_id)?.nome ||
+                                      "Sem especialista"}
+                                  </span>
+                                  {ultima && <span className="selo-ultima">Última sessão · ofertar pacote</span>}
+                                </button>
+                              );
+                            })}
+                            {dentro && (
+                              <button
+                                type="button"
+                                className="grade-add"
+                                onClick={() =>
+                                  abrirNova({
+                                    especialidade_id: c.id,
+                                    hora_inicio: paraHora(m),
+                                    hora_fim: paraHora(m + c.duracao_min),
+                                  })
+                                }
+                              >
+                                + encaixar
+                              </button>
                             )}
-                          </button>
+                          </div>
                         );
                       }
                       return (
@@ -709,6 +780,8 @@ function Agenda() {
           dados={dados}
           onEspecialidade={async (v) => { await fnEspecialidade({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onSala={async (v) => { await fnSala({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onServico={async (v) => { await fnServico({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onProduto={async (v) => { await fnProduto({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onEspecialista={async (v) => { await fnEspecialista({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onModelo={async (v) => {
             const r = await fnModelo({ data: { ...v, unidadeId: unidadeSel || null } });
@@ -727,15 +800,32 @@ function Agenda() {
 
             <div className="campo">
               <label>Cliente</label>
+              <input
+                className="entrada"
+                placeholder="Buscar cliente por nome ou telefone…"
+                value={form.buscaCliente}
+                onChange={(e) => setForm({ ...form, buscaCliente: e.target.value })}
+                style={{ marginBottom: 6 }}
+              />
               <select
                 className="entrada"
                 value={form.paciente_id}
                 onChange={(e) => setForm({ ...form, paciente_id: e.target.value })}
               >
                 <option value="">➕ Novo cliente</option>
-                {dados.pacientes.map((p) => (
-                  <option key={p.id} value={p.id}>{p.nome}{p.telefone ? ` · ${p.telefone}` : ""}</option>
-                ))}
+                {dados.pacientes
+                  .filter((p) => {
+                    const b = form.buscaCliente.trim().toLowerCase();
+                    if (!b) return true;
+                    if (p.id === form.paciente_id) return true;
+                    return (
+                      p.nome.toLowerCase().includes(b) ||
+                      (p.telefone || "").replace(/\D/g, "").includes(b.replace(/\D/g, "") || "\u0000")
+                    );
+                  })
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>{p.nome}{p.telefone ? ` · ${p.telefone}` : ""}</option>
+                  ))}
               </select>
             </div>
 
@@ -849,7 +939,36 @@ function Agenda() {
               </div>
               <div className="campo">
                 <label>Origem do contato</label>
-                <input className="entrada" placeholder="Instagram, indicação…" value={form.origem} onChange={(e) => setForm({ ...form, origem: e.target.value })} />
+                <select
+                  className="entrada"
+                  value={valorLista(ORIGENS, form.origem)}
+                  onChange={(e) => setForm({ ...form, origem: e.target.value })}
+                >
+                  <option value="">—</option>
+                  {ORIGENS.map((o) => <option key={o} value={o}>{o}</option>)}
+                </select>
+                {valorLista(ORIGENS, form.origem) === "Outro" && (
+                  <input
+                    className="entrada"
+                    style={{ marginTop: 6 }}
+                    placeholder="Qual a origem?"
+                    value={form.origem === "Outro" ? "" : form.origem}
+                    onChange={(e) => setForm({ ...form, origem: e.target.value || "Outro" })}
+                  />
+                )}
+              </div>
+              <div className="campo">
+                <label>Vendedor (comissão)</label>
+                <input
+                  className="entrada"
+                  list="lista-vendedores"
+                  placeholder="Quem vendeu os produtos"
+                  value={form.vendedor}
+                  onChange={(e) => setForm({ ...form, vendedor: e.target.value })}
+                />
+                <datalist id="lista-vendedores">
+                  {dados.especialistas.map((e) => <option key={e.id} value={e.nome} />)}
+                </datalist>
               </div>
             </div>
 
@@ -859,6 +978,31 @@ function Agenda() {
             </div>
 
             <div className="form-linha">
+              <div className="campo">
+                <label>Serviço</label>
+                <select
+                  className="entrada"
+                  value={form.servico_id}
+                  onChange={(e) => {
+                    const s = dados.servicos.find((x) => x.id === e.target.value);
+                    setForm({
+                      ...form,
+                      servico_id: e.target.value,
+                      valor: s ? String(s.valor) : form.valor,
+                      especialidade_id: s?.especialidade_id || form.especialidade_id,
+                      hora_fim:
+                        s && form.hora_inicio
+                          ? paraHora(paraMin(form.hora_inicio) + (s.duracao_min || 60))
+                          : form.hora_fim,
+                    });
+                  }}
+                >
+                  <option value="">— serviço avulso</option>
+                  {dados.servicos.filter((s) => s.ativo).map((s) => (
+                    <option key={s.id} value={s.id}>{s.nome} · {moeda(Number(s.valor) || 0)}</option>
+                  ))}
+                </select>
+              </div>
               <div className="campo">
                 <label>Valor por sessão (R$)</label>
                 <input className="entrada" inputMode="decimal" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} />
@@ -877,13 +1021,90 @@ function Agenda() {
               </div>
               <div className="campo">
                 <label>Forma de pagamento</label>
-                <input
+                <select
                   className="entrada"
-                  placeholder="Pix, cartão, plano de sessões…"
-                  value={form.forma_pagamento}
+                  value={valorLista(FORMAS_PAGAMENTO, form.forma_pagamento)}
                   onChange={(e) => setForm({ ...form, forma_pagamento: e.target.value })}
-                />
+                >
+                  <option value="">—</option>
+                  {FORMAS_PAGAMENTO.map((f) => <option key={f} value={f}>{f}</option>)}
+                </select>
+                {valorLista(FORMAS_PAGAMENTO, form.forma_pagamento) === "Outro" && (
+                  <input
+                    className="entrada"
+                    style={{ marginTop: 6 }}
+                    placeholder="Qual a forma?"
+                    value={form.forma_pagamento === "Outro" ? "" : form.forma_pagamento}
+                    onChange={(e) => setForm({ ...form, forma_pagamento: e.target.value || "Outro" })}
+                  />
+                )}
               </div>
+            </div>
+
+            <div className="campo">
+              <label>Produtos vendidos (venda casada)</label>
+              <div className="form-linha" style={{ gridTemplateColumns: "1fr auto" }}>
+                <select
+                  className="entrada"
+                  value=""
+                  onChange={(e) => {
+                    const p = dados.produtos.find((x) => x.id === e.target.value);
+                    if (!p) return;
+                    setForm({
+                      ...form,
+                      produtos: [
+                        ...form.produtos,
+                        {
+                          produto_id: p.id,
+                          nome: p.nome,
+                          quantidade: 1,
+                          valor_unit: Number(p.valor) || 0,
+                          comissao_pct: Number(p.comissao_pct) || 10,
+                        },
+                      ],
+                    });
+                  }}
+                >
+                  <option value="">➕ Adicionar produto…</option>
+                  {dados.produtos.filter((p) => p.ativo).map((p) => (
+                    <option key={p.id} value={p.id}>{p.nome} · {moeda(Number(p.valor) || 0)}</option>
+                  ))}
+                </select>
+                <div className="entrada" style={{ display: "flex", alignItems: "center", fontSize: 12 }}>
+                  Produtos {moeda(totalProdutos(form.produtos))} · comissão {moeda(comissaoProdutos(form.produtos))}
+                </div>
+              </div>
+              {form.produtos.map((item, i) => (
+                <div key={i} className="form-linha" style={{ gridTemplateColumns: "1fr 80px 110px 90px auto", marginTop: 6 }}>
+                  <input
+                    className="entrada"
+                    value={item.nome}
+                    onChange={(e) => setForm({ ...form, produtos: form.produtos.map((x, j) => (j === i ? { ...x, nome: e.target.value } : x)) })}
+                  />
+                  <input
+                    className="entrada"
+                    inputMode="numeric"
+                    value={item.quantidade}
+                    onChange={(e) => setForm({ ...form, produtos: form.produtos.map((x, j) => (j === i ? { ...x, quantidade: Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1) } : x)) })}
+                  />
+                  <input
+                    className="entrada"
+                    inputMode="decimal"
+                    value={item.valor_unit}
+                    onChange={(e) => setForm({ ...form, produtos: form.produtos.map((x, j) => (j === i ? { ...x, valor_unit: Number(e.target.value.replace(",", ".")) || 0 } : x)) })}
+                  />
+                  <input
+                    className="entrada"
+                    inputMode="decimal"
+                    title="Comissão %"
+                    value={item.comissao_pct}
+                    onChange={(e) => setForm({ ...form, produtos: form.produtos.map((x, j) => (j === i ? { ...x, comissao_pct: Number(e.target.value.replace(",", ".")) || 0 } : x)) })}
+                  />
+                  <button type="button" className="btn btn-perigo" onClick={() => setForm({ ...form, produtos: form.produtos.filter((_, j) => j !== i) })}>
+                    Remover
+                  </button>
+                </div>
+              ))}
             </div>
 
             {!form.id && (
@@ -1416,6 +1637,8 @@ function Cadastros({
   dados,
   onEspecialidade,
   onSala,
+  onServico,
+  onProduto,
   onEspecialista,
   onModelo,
   onPergunta,
@@ -1424,6 +1647,8 @@ function Cadastros({
   dados: AgendaDados;
   onEspecialidade: (v: { id?: string; nome: string; cor: string }) => Promise<void>;
   onSala: (v: { nome: string; observacao?: string }) => Promise<void>;
+  onServico: (v: { id?: string; nome: string; especialidade_id?: string | null; duracao_min?: number; valor?: number }) => Promise<void>;
+  onProduto: (v: { id?: string; nome: string; valor?: number; comissao_pct?: number }) => Promise<void>;
   onEspecialista: (v: {
     id?: string;
     nome: string;
@@ -1445,6 +1670,8 @@ function Cadastros({
       | "salas"
       | "especialistas"
       | "especialidades"
+      | "servicos"
+      | "produtos"
       | "anamnese_modelos"
       | "anamnese_perguntas",
     id: string,
@@ -1455,6 +1682,8 @@ function Cadastros({
   const [espCor, setEspCor] = useState("#0f8a86");
   const [salaNome, setSalaNome] = useState("");
   const [salaObs, setSalaObs] = useState("");
+  const [serv, setServ] = useState({ id: "", nome: "", especialidade_id: "", duracao_min: "60", valor: "" });
+  const [prod, setProd] = useState({ id: "", nome: "", valor: "", comissao_pct: "10" });
   const [proId, setProId] = useState<string | null>(null);
   const [pro, setPro] = useState({
     nome: "",
@@ -1659,6 +1888,88 @@ function Cadastros({
       </div>
 
       <CadastroAnamneses dados={dados} onModelo={onModelo} onPergunta={onPergunta} onExcluir={onExcluir} />
+
+      <div className="grid-2">
+        <div className="painel">
+          <h3>Serviços</h3>
+          <div className="form-linha" style={{ gridTemplateColumns: "1fr 1fr 90px 100px auto" }}>
+            <div className="campo"><label>Nome</label><input className="entrada" value={serv.nome} onChange={(e) => setServ({ ...serv, nome: e.target.value })} /></div>
+            <div className="campo">
+              <label>Especialidade</label>
+              <select className="entrada" value={serv.especialidade_id} onChange={(e) => setServ({ ...serv, especialidade_id: e.target.value })}>
+                <option value="">—</option>
+                {dados.especialidades.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+              </select>
+            </div>
+            <div className="campo"><label>Min</label><input className="entrada" inputMode="numeric" value={serv.duracao_min} onChange={(e) => setServ({ ...serv, duracao_min: e.target.value.replace(/\D/g, "") })} /></div>
+            <div className="campo"><label>Valor (R$)</label><input className="entrada" inputMode="decimal" value={serv.valor} onChange={(e) => setServ({ ...serv, valor: e.target.value })} /></div>
+            <div className="campo"><label>&nbsp;</label>
+              <button className="btn btn-primario" onClick={() => tentar(async () => {
+                await onServico({
+                  id: serv.id || undefined,
+                  nome: serv.nome,
+                  especialidade_id: serv.especialidade_id || null,
+                  duracao_min: Number(serv.duracao_min) || 60,
+                  valor: Number(serv.valor.replace(",", ".")) || 0,
+                });
+                setServ({ id: "", nome: "", especialidade_id: "", duracao_min: "60", valor: "" });
+              })}>{serv.id ? "Salvar" : "Adicionar"}</button>
+            </div>
+          </div>
+          <div className="lista">
+            {dados.servicos.map((s) => (
+              <div key={s.id} className="fonte-item">
+                <div className="info">
+                  <div className="nome">{s.nome}</div>
+                  <div className="url">
+                    {dados.especialidades.find((x) => x.id === s.especialidade_id)?.nome || "sem especialidade"} · {s.duracao_min}min · {moeda(Number(s.valor) || 0)}
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button className="btn" onClick={() => setServ({ id: s.id, nome: s.nome, especialidade_id: s.especialidade_id || "", duracao_min: String(s.duracao_min), valor: String(s.valor) })}>Editar</button>
+                  <button className="btn btn-perigo" onClick={() => onExcluir("servicos", s.id)}>Remover</button>
+                </div>
+              </div>
+            ))}
+            {dados.servicos.length === 0 && <div className="aviso vazio">Nenhum serviço cadastrado.</div>}
+          </div>
+        </div>
+
+        <div className="painel">
+          <h3>Produtos (venda casada)</h3>
+          <div className="form-linha" style={{ gridTemplateColumns: "1fr 110px 110px auto" }}>
+            <div className="campo"><label>Nome</label><input className="entrada" value={prod.nome} onChange={(e) => setProd({ ...prod, nome: e.target.value })} /></div>
+            <div className="campo"><label>Valor (R$)</label><input className="entrada" inputMode="decimal" value={prod.valor} onChange={(e) => setProd({ ...prod, valor: e.target.value })} /></div>
+            <div className="campo"><label>Comissão %</label><input className="entrada" inputMode="decimal" value={prod.comissao_pct} onChange={(e) => setProd({ ...prod, comissao_pct: e.target.value })} /></div>
+            <div className="campo"><label>&nbsp;</label>
+              <button className="btn btn-primario" onClick={() => tentar(async () => {
+                await onProduto({
+                  id: prod.id || undefined,
+                  nome: prod.nome,
+                  valor: Number(prod.valor.replace(",", ".")) || 0,
+                  comissao_pct: Number(prod.comissao_pct.replace(",", ".")) || 10,
+                });
+                setProd({ id: "", nome: "", valor: "", comissao_pct: "10" });
+              })}>{prod.id ? "Salvar" : "Adicionar"}</button>
+            </div>
+          </div>
+          <div className="lista">
+            {dados.produtos.map((p) => (
+              <div key={p.id} className="fonte-item">
+                <div className="info">
+                  <div className="nome">{p.nome}</div>
+                  <div className="url">{moeda(Number(p.valor) || 0)} · comissão {Number(p.comissao_pct)}%</div>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button className="btn" onClick={() => setProd({ id: p.id, nome: p.nome, valor: String(p.valor), comissao_pct: String(p.comissao_pct) })}>Editar</button>
+                  <button className="btn btn-perigo" onClick={() => onExcluir("produtos", p.id)}>Remover</button>
+                </div>
+              </div>
+            ))}
+            {dados.produtos.length === 0 && <div className="aviso vazio">Nenhum produto cadastrado.</div>}
+          </div>
+        </div>
+      </div>
 
       <div className="painel">
         <h3>Clientes</h3>
