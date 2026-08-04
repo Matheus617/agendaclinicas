@@ -77,6 +77,7 @@ export type Paciente = {
   telefone: string | null;
   email: string | null;
   idade: string | null;
+  data_nascimento: string | null;
   observacoes: string | null;
   plano_pagamento: string | null;
   sessoes_contratadas: number;

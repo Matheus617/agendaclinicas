@@ -96,6 +96,7 @@ export const salvarPaciente = createServerFn({ method: "POST" })
       telefone?: string;
       email?: string;
       idade?: string;
+      data_nascimento?: string | null;
       observacoes?: string;
       plano_pagamento?: string | null;
       sessoes_contratadas?: number | null;
@@ -117,6 +118,7 @@ export const salvarPaciente = createServerFn({ method: "POST" })
         telefone: data.telefone || null,
         email: data.email || null,
         idade: data.idade || null,
+        data_nascimento: data.data_nascimento || null,
         observacoes: data.observacoes || null,
         plano_pagamento: data.plano_pagamento || null,
         sessoes_contratadas: data.sessoes_contratadas ?? 0,
@@ -134,7 +136,7 @@ export const salvarVisita = createServerFn({ method: "POST" })
     (input: {
       id?: string;
       paciente_id?: string | null;
-      pacienteNovo?: { nome: string; telefone?: string; idade?: string } | null;
+      pacienteNovo?: { nome: string; telefone?: string; data_nascimento?: string | null } | null;
       especialista_id?: string | null;
       sala_id?: string | null;
       especialidade_id?: string | null;
@@ -162,7 +164,7 @@ export const salvarVisita = createServerFn({ method: "POST" })
           unidade_id,
           nome: data.pacienteNovo.nome.trim(),
           telefone: data.pacienteNovo.telefone || null,
-          idade: data.pacienteNovo.idade || null,
+          data_nascimento: data.pacienteNovo.data_nascimento || null,
         })
         .select("id")
         .single();

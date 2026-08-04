@@ -121,7 +121,7 @@ type FormVisita = {
   paciente_id: string;
   nomeNovo: string;
   telefoneNovo: string;
-  idadeNovo: string;
+  nascNovo: string;
   especialista_id: string;
   sala_id: string;
   especialidade_id: string;
@@ -143,7 +143,7 @@ const VAZIO: FormVisita = {
   paciente_id: "",
   nomeNovo: "",
   telefoneNovo: "",
-  idadeNovo: "",
+  nascNovo: "",
   especialista_id: "",
   sala_id: "",
   especialidade_id: "",
@@ -320,7 +320,7 @@ function Agenda() {
       paciente_id: v.paciente_id || "",
       nomeNovo: "",
       telefoneNovo: "",
-      idadeNovo: "",
+      nascNovo: "",
       especialista_id: v.especialista_id || "",
       sala_id: v.sala_id || "",
       especialidade_id: v.especialidade_id || "",
@@ -344,20 +344,21 @@ function Agenda() {
     if (!form) return;
     const nomeNovo = form.nomeNovo.trim();
     const telefoneNovo = form.telefoneNovo.trim();
-    const idadeNovo = form.idadeNovo.trim();
+    const nascNovo = form.nascNovo.trim();
     const valor = form.valor.trim();
     const observacoes = form.observacoes.trim();
     if (!form.paciente_id) {
       if (nomeNovo.length < 2) return setErroForm("Informe o nome do cliente.");
       if (telefoneNovo.replace(/\D/g, "").length < 10)
         return setErroForm("Informe o telefone WhatsApp com DDD.");
-      if (!idadeNovo) return setErroForm("Informe a idade.");
+      if (!nascNovo) return setErroForm("Informe a data de nascimento.");
     }
     if (!form.especialidade_id && !form.especialista_id && !form.sala_id)
       return setErroForm("Escolha ao menos uma especialidade, especialista ou sala.");
     if (!form.data) return setErroForm("Informe a data da visita.");
-    if (!form.hora_inicio || !form.hora_fim) return setErroForm("Informe o horário de início e fim.");
-    if (form.hora_fim <= form.hora_inicio)
+    if (!form.hora_inicio) return setErroForm("Informe o horário de início.");
+    const horaFim = form.hora_fim || paraHora(paraMin(form.hora_inicio) + 60);
+    if (horaFim <= form.hora_inicio)
       return setErroForm("O horário final deve ser maior que o inicial.");
     if (!valor || Number.isNaN(Number(valor))) return setErroForm("Informe um valor válido.");
     const repetir = !form.id && form.recorrencia !== "";
@@ -370,7 +371,12 @@ function Agenda() {
       let pacienteId = form.paciente_id || null;
       if (!pacienteId && qtd > 1) {
         const novo = await fnPaciente({
-          data: { nome: nomeNovo, telefone: telefoneNovo, idade: idadeNovo, unidadeId: unidadeSel || null },
+          data: {
+            nome: nomeNovo,
+            telefone: telefoneNovo,
+            data_nascimento: nascNovo || null,
+            unidadeId: unidadeSel || null,
+          },
         });
         pacienteId = novo.id;
       }
@@ -387,13 +393,15 @@ function Agenda() {
             id: i === 0 ? form.id : undefined,
             paciente_id: pacienteId,
             pacienteNovo:
-              pacienteId || i > 0 ? null : { nome: nomeNovo, telefone: telefoneNovo, idade: idadeNovo },
+              pacienteId || i > 0
+                ? null
+                : { nome: nomeNovo, telefone: telefoneNovo, data_nascimento: nascNovo || null },
             especialista_id: form.especialista_id || null,
             sala_id: form.sala_id || null,
             especialidade_id: form.especialidade_id || null,
             data: dataSessao || null,
             hora_inicio: form.hora_inicio || null,
-            hora_fim: form.hora_fim || null,
+            hora_fim: horaFim || null,
             etapa: form.etapa,
             origem: form.origem.trim() || null,
             valor: Number(valor),
@@ -750,8 +758,13 @@ function Agenda() {
                   />
                 </div>
                 <div className="campo">
-                  <label>Idade</label>
-                  <input className="entrada" value={form.idadeNovo} onChange={(e) => setForm({ ...form, idadeNovo: e.target.value })} />
+                  <label>Data de nascimento</label>
+                  <input
+                    className="entrada"
+                    type="date"
+                    value={form.nascNovo}
+                    onChange={(e) => setForm({ ...form, nascNovo: e.target.value })}
+                  />
                 </div>
               </div>
             )}
@@ -799,10 +812,30 @@ function Agenda() {
               </div>
               <div className="campo">
                 <label>Início</label>
-                <input className="entrada" type="time" value={form.hora_inicio} onChange={(e) => setForm({ ...form, hora_inicio: e.target.value })} />
+                <input
+                  className="entrada"
+                  type="time"
+                  value={form.hora_inicio}
+                  onChange={(e) => {
+                    const inicio = e.target.value;
+                    const manterFim =
+                      form.hora_fim &&
+                      form.hora_inicio &&
+                      paraMin(form.hora_fim) - paraMin(form.hora_inicio) !== 60;
+                    setForm({
+                      ...form,
+                      hora_inicio: inicio,
+                      hora_fim: !inicio
+                        ? form.hora_fim
+                        : manterFim
+                          ? form.hora_fim
+                          : paraHora(paraMin(inicio) + 60),
+                    });
+                  }}
+                />
               </div>
               <div className="campo">
-                <label>Fim</label>
+                <label>Fim (1h automático)</label>
                 <input className="entrada" type="time" value={form.hora_fim} onChange={(e) => setForm({ ...form, hora_fim: e.target.value })} />
               </div>
             </div>
@@ -971,7 +1004,7 @@ type FormCliente = {
   nome: string;
   telefone: string;
   email: string;
-  idade: string;
+  data_nascimento: string;
   observacoes: string;
   plano_pagamento: string;
   sessoes_contratadas: string;
@@ -980,6 +1013,29 @@ type FormCliente = {
 
 function moeda(v: number) {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function idadeAnos(nascimento?: string | null): number | null {
+  if (!nascimento) return null;
+  const d = new Date(`${nascimento}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return null;
+  const hoje = new Date();
+  let anos = hoje.getFullYear() - d.getFullYear();
+  const m = hoje.getMonth() - d.getMonth();
+  if (m < 0 || (m === 0 && hoje.getDate() < d.getDate())) anos--;
+  return anos >= 0 && anos < 130 ? anos : null;
+}
+
+function dataBr(valor?: string | null) {
+  if (!valor) return "";
+  const [a, m, d] = valor.split("-");
+  return d ? `${d}/${m}/${a}` : valor;
+}
+
+function resumoIdade(p: { data_nascimento?: string | null; idade?: string | null }) {
+  const anos = idadeAnos(p.data_nascimento);
+  if (anos != null) return `${dataBr(p.data_nascimento)} (${anos} anos)`;
+  return p.idade ? `${p.idade} anos` : "";
 }
 
 function HistoricoCliente({
@@ -1071,7 +1127,7 @@ function deCliente(p: Paciente): FormCliente {
     nome: p.nome,
     telefone: p.telefone || "",
     email: p.email || "",
-    idade: p.idade || "",
+    data_nascimento: p.data_nascimento || "",
     observacoes: p.observacoes || "",
     plano_pagamento: p.plano_pagamento || "",
     sessoes_contratadas: String(p.sessoes_contratadas ?? 0),
@@ -1101,7 +1157,7 @@ function Clientes({
     nome: string;
     telefone?: string;
     email?: string;
-    idade?: string;
+    data_nascimento?: string | null;
     observacoes?: string;
     plano_pagamento?: string | null;
     sessoes_contratadas?: number | null;
@@ -1177,7 +1233,7 @@ function Clientes({
         nome,
         telefone: form.telefone.trim(),
         email: form.email.trim(),
-        idade: form.idade.trim(),
+        data_nascimento: form.data_nascimento || null,
         observacoes: form.observacoes.trim(),
         plano_pagamento: form.plano_pagamento.trim() || null,
         sessoes_contratadas: Number(form.sessoes_contratadas) || 0,
@@ -1229,7 +1285,7 @@ function Clientes({
                 <h3 style={{ margin: 0 }}>{cliente.nome}</h3>
                 <div className="subtitulo">
                   {cliente.telefone || "sem telefone"}
-                  {cliente.idade ? ` · ${cliente.idade} anos` : ""}
+                  {resumoIdade(cliente) ? ` · ${resumoIdade(cliente)}` : ""}
                   {cliente.email ? ` · ${cliente.email}` : ""}
                 </div>
               </div>
@@ -1265,7 +1321,7 @@ function Clientes({
               <div className="form-linha">
                 <div className="campo"><label>Nome</label><input className="entrada" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} /></div>
                 <div className="campo"><label>Telefone WhatsApp</label><input className="entrada" inputMode="numeric" maxLength={16} value={form.telefone} onChange={(e) => setForm({ ...form, telefone: mascaraWhatsapp(e.target.value) })} /></div>
-                <div className="campo"><label>Idade</label><input className="entrada" value={form.idade} onChange={(e) => setForm({ ...form, idade: e.target.value })} /></div>
+                <div className="campo"><label>Data de nascimento</label><input className="entrada" type="date" value={form.data_nascimento} onChange={(e) => setForm({ ...form, data_nascimento: e.target.value })} /></div>
               </div>
               <div className="form-linha">
                 <div className="campo"><label>E-mail</label><input className="entrada" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
@@ -1611,7 +1667,7 @@ function Cadastros({
             <div key={p.id} className="fonte-item">
               <div className="info">
                 <div className="nome">{p.nome}</div>
-                <div className="url">{[p.telefone, p.idade ? `${p.idade} anos` : "", p.email].filter(Boolean).join(" · ")}</div>
+                <div className="url">{[p.telefone, resumoIdade(p), p.email].filter(Boolean).join(" · ")}</div>
               </div>
               <button className="btn btn-perigo" onClick={() => onExcluir("pacientes", p.id)}>Remover</button>
             </div>
