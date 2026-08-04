@@ -778,6 +778,8 @@ function Agenda() {
           dados={dados}
           onEspecialidade={async (v) => { await fnEspecialidade({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onSala={async (v) => { await fnSala({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onServico={async (v) => { await fnServico({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onProduto={async (v) => { await fnProduto({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onEspecialista={async (v) => { await fnEspecialista({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onModelo={async (v) => {
             const r = await fnModelo({ data: { ...v, unidadeId: unidadeSel || null } });
@@ -1633,6 +1635,8 @@ function Cadastros({
   dados,
   onEspecialidade,
   onSala,
+  onServico,
+  onProduto,
   onEspecialista,
   onModelo,
   onPergunta,
@@ -1641,6 +1645,8 @@ function Cadastros({
   dados: AgendaDados;
   onEspecialidade: (v: { id?: string; nome: string; cor: string }) => Promise<void>;
   onSala: (v: { nome: string; observacao?: string }) => Promise<void>;
+  onServico: (v: { id?: string; nome: string; especialidade_id?: string | null; duracao_min?: number; valor?: number }) => Promise<void>;
+  onProduto: (v: { id?: string; nome: string; valor?: number; comissao_pct?: number }) => Promise<void>;
   onEspecialista: (v: {
     id?: string;
     nome: string;
@@ -1662,6 +1668,8 @@ function Cadastros({
       | "salas"
       | "especialistas"
       | "especialidades"
+      | "servicos"
+      | "produtos"
       | "anamnese_modelos"
       | "anamnese_perguntas",
     id: string,
@@ -1672,6 +1680,8 @@ function Cadastros({
   const [espCor, setEspCor] = useState("#0f8a86");
   const [salaNome, setSalaNome] = useState("");
   const [salaObs, setSalaObs] = useState("");
+  const [serv, setServ] = useState({ id: "", nome: "", especialidade_id: "", duracao_min: "60", valor: "" });
+  const [prod, setProd] = useState({ id: "", nome: "", valor: "", comissao_pct: "10" });
   const [proId, setProId] = useState<string | null>(null);
   const [pro, setPro] = useState({
     nome: "",
