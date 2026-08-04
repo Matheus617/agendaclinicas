@@ -187,6 +187,7 @@ function Agenda() {
   const [unidadeSel, setUnidadeSel] = useState<string>("");
 
   const [aba, setAba] = useState<"agenda" | "fluxo" | "clientes" | "cadastros">("agenda");
+  const [focoCliente, setFocoCliente] = useState<string | null>(null);
   const [dia, setDia] = useState(hojeIso());
   const [dados, setDados] = useState<AgendaDados | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -671,6 +672,7 @@ function Agenda() {
       {aba === "clientes" && dados && (
         <Clientes
           dados={dados}
+          pacienteFoco={focoCliente}
           onSalvarCliente={async (v) => {
             await fnPaciente({ data: { ...v, unidadeId: unidadeSel || null } });
             await carregar();
@@ -926,6 +928,20 @@ function Agenda() {
                 <button
                   type="button"
                   className="btn"
+                  onClick={() => {
+                    const pid = form.paciente_id!;
+                    setForm(null);
+                    setFocoCliente(pid);
+                    setAba("clientes");
+                  }}
+                >
+                  Abrir cadastro do cliente
+                </button>
+              )}
+              {form.id && form.paciente_id && (
+                <button
+                  type="button"
+                  className="btn"
                   onClick={() =>
                     abrirNova({
                       paciente_id: form.paciente_id,
@@ -1065,6 +1081,7 @@ function deCliente(p: Paciente): FormCliente {
 
 function Clientes({
   dados,
+  pacienteFoco,
   onSalvarCliente,
   onPagamento,
   onAgendar,
@@ -1078,6 +1095,7 @@ function Clientes({
   onExcluir,
 }: {
   dados: AgendaDados;
+  pacienteFoco?: string | null;
   onSalvarCliente: (v: {
     id?: string;
     nome: string;
@@ -1115,6 +1133,10 @@ function Clientes({
 }) {
   const [busca, setBusca] = useState("");
   const [selId, setSelId] = useState<string | null>(dados.pacientes[0]?.id ?? null);
+
+  useEffect(() => {
+    if (pacienteFoco) setSelId(pacienteFoco);
+  }, [pacienteFoco]);
   const [form, setForm] = useState<FormCliente | null>(null);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
