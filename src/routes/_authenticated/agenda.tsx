@@ -1067,6 +1067,7 @@ function deCliente(p: Paciente): FormCliente {
 
 function Clientes({
   dados,
+  pacienteFoco,
   onSalvarCliente,
   onPagamento,
   onAgendar,
@@ -1080,6 +1081,7 @@ function Clientes({
   onExcluir,
 }: {
   dados: AgendaDados;
+  pacienteFoco?: string | null;
   onSalvarCliente: (v: {
     id?: string;
     nome: string;
@@ -1117,6 +1119,10 @@ function Clientes({
 }) {
   const [busca, setBusca] = useState("");
   const [selId, setSelId] = useState<string | null>(dados.pacientes[0]?.id ?? null);
+
+  useEffect(() => {
+    if (pacienteFoco) setSelId(pacienteFoco);
+  }, [pacienteFoco]);
   const [form, setForm] = useState<FormCliente | null>(null);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
