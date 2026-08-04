@@ -169,7 +169,8 @@ export function conflito(
       (nova.especialista_id && v.especialista_id === nova.especialista_id) ||
       (nova.sala_id && v.sala_id === nova.sala_id);
     if (!mesmo) return false;
-    return nova.hora_inicio < v.hora_fim && v.hora_inicio < nova.hora_fim;
+    // Horários podem se intercalar (ex.: 14:00 e 14:30). Só bloqueia início idêntico.
+    return v.hora_inicio === nova.hora_inicio;
   });
 }
 
@@ -180,7 +181,7 @@ function sobrepoe(
   if (v.id === nova.id) return false;
   if (v.data !== nova.data || !v.hora_inicio || !v.hora_fim) return false;
   if (v.etapa === "perdido" || v.etapa === "faltou") return false;
-  return nova.hora_inicio < v.hora_fim && v.hora_inicio < nova.hora_fim;
+  return v.hora_inicio === nova.hora_inicio;
 }
 
 /**
