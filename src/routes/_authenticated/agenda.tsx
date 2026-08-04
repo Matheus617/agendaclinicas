@@ -758,8 +758,13 @@ function Agenda() {
                   />
                 </div>
                 <div className="campo">
-                  <label>Idade</label>
-                  <input className="entrada" value={form.idadeNovo} onChange={(e) => setForm({ ...form, idadeNovo: e.target.value })} />
+                  <label>Data de nascimento</label>
+                  <input
+                    className="entrada"
+                    type="date"
+                    value={form.nascNovo}
+                    onChange={(e) => setForm({ ...form, nascNovo: e.target.value })}
+                  />
                 </div>
               </div>
             )}
@@ -807,10 +812,30 @@ function Agenda() {
               </div>
               <div className="campo">
                 <label>Início</label>
-                <input className="entrada" type="time" value={form.hora_inicio} onChange={(e) => setForm({ ...form, hora_inicio: e.target.value })} />
+                <input
+                  className="entrada"
+                  type="time"
+                  value={form.hora_inicio}
+                  onChange={(e) => {
+                    const inicio = e.target.value;
+                    const manterFim =
+                      form.hora_fim &&
+                      form.hora_inicio &&
+                      paraMin(form.hora_fim) - paraMin(form.hora_inicio) !== 60;
+                    setForm({
+                      ...form,
+                      hora_inicio: inicio,
+                      hora_fim: !inicio
+                        ? form.hora_fim
+                        : manterFim
+                          ? form.hora_fim
+                          : paraHora(paraMin(inicio) + 60),
+                    });
+                  }}
+                />
               </div>
               <div className="campo">
-                <label>Fim</label>
+                <label>Fim (1h automático)</label>
                 <input className="entrada" type="time" value={form.hora_fim} onChange={(e) => setForm({ ...form, hora_fim: e.target.value })} />
               </div>
             </div>
