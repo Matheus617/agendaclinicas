@@ -1889,6 +1889,88 @@ function Cadastros({
 
       <CadastroAnamneses dados={dados} onModelo={onModelo} onPergunta={onPergunta} onExcluir={onExcluir} />
 
+      <div className="grid-2">
+        <div className="painel">
+          <h3>Serviços</h3>
+          <div className="form-linha" style={{ gridTemplateColumns: "1fr 1fr 90px 100px auto" }}>
+            <div className="campo"><label>Nome</label><input className="entrada" value={serv.nome} onChange={(e) => setServ({ ...serv, nome: e.target.value })} /></div>
+            <div className="campo">
+              <label>Especialidade</label>
+              <select className="entrada" value={serv.especialidade_id} onChange={(e) => setServ({ ...serv, especialidade_id: e.target.value })}>
+                <option value="">—</option>
+                {dados.especialidades.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+              </select>
+            </div>
+            <div className="campo"><label>Min</label><input className="entrada" inputMode="numeric" value={serv.duracao_min} onChange={(e) => setServ({ ...serv, duracao_min: e.target.value.replace(/\D/g, "") })} /></div>
+            <div className="campo"><label>Valor (R$)</label><input className="entrada" inputMode="decimal" value={serv.valor} onChange={(e) => setServ({ ...serv, valor: e.target.value })} /></div>
+            <div className="campo"><label>&nbsp;</label>
+              <button className="btn btn-primario" onClick={() => tentar(async () => {
+                await onServico({
+                  id: serv.id || undefined,
+                  nome: serv.nome,
+                  especialidade_id: serv.especialidade_id || null,
+                  duracao_min: Number(serv.duracao_min) || 60,
+                  valor: Number(serv.valor.replace(",", ".")) || 0,
+                });
+                setServ({ id: "", nome: "", especialidade_id: "", duracao_min: "60", valor: "" });
+              })}>{serv.id ? "Salvar" : "Adicionar"}</button>
+            </div>
+          </div>
+          <div className="lista">
+            {dados.servicos.map((s) => (
+              <div key={s.id} className="fonte-item">
+                <div className="info">
+                  <div className="nome">{s.nome}</div>
+                  <div className="url">
+                    {dados.especialidades.find((x) => x.id === s.especialidade_id)?.nome || "sem especialidade"} · {s.duracao_min}min · {moeda(Number(s.valor) || 0)}
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button className="btn" onClick={() => setServ({ id: s.id, nome: s.nome, especialidade_id: s.especialidade_id || "", duracao_min: String(s.duracao_min), valor: String(s.valor) })}>Editar</button>
+                  <button className="btn btn-perigo" onClick={() => onExcluir("servicos", s.id)}>Remover</button>
+                </div>
+              </div>
+            ))}
+            {dados.servicos.length === 0 && <div className="aviso vazio">Nenhum serviço cadastrado.</div>}
+          </div>
+        </div>
+
+        <div className="painel">
+          <h3>Produtos (venda casada)</h3>
+          <div className="form-linha" style={{ gridTemplateColumns: "1fr 110px 110px auto" }}>
+            <div className="campo"><label>Nome</label><input className="entrada" value={prod.nome} onChange={(e) => setProd({ ...prod, nome: e.target.value })} /></div>
+            <div className="campo"><label>Valor (R$)</label><input className="entrada" inputMode="decimal" value={prod.valor} onChange={(e) => setProd({ ...prod, valor: e.target.value })} /></div>
+            <div className="campo"><label>Comissão %</label><input className="entrada" inputMode="decimal" value={prod.comissao_pct} onChange={(e) => setProd({ ...prod, comissao_pct: e.target.value })} /></div>
+            <div className="campo"><label>&nbsp;</label>
+              <button className="btn btn-primario" onClick={() => tentar(async () => {
+                await onProduto({
+                  id: prod.id || undefined,
+                  nome: prod.nome,
+                  valor: Number(prod.valor.replace(",", ".")) || 0,
+                  comissao_pct: Number(prod.comissao_pct.replace(",", ".")) || 10,
+                });
+                setProd({ id: "", nome: "", valor: "", comissao_pct: "10" });
+              })}>{prod.id ? "Salvar" : "Adicionar"}</button>
+            </div>
+          </div>
+          <div className="lista">
+            {dados.produtos.map((p) => (
+              <div key={p.id} className="fonte-item">
+                <div className="info">
+                  <div className="nome">{p.nome}</div>
+                  <div className="url">{moeda(Number(p.valor) || 0)} · comissão {Number(p.comissao_pct)}%</div>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button className="btn" onClick={() => setProd({ id: p.id, nome: p.nome, valor: String(p.valor), comissao_pct: String(p.comissao_pct) })}>Editar</button>
+                  <button className="btn btn-perigo" onClick={() => onExcluir("produtos", p.id)}>Remover</button>
+                </div>
+              </div>
+            ))}
+            {dados.produtos.length === 0 && <div className="aviso vazio">Nenhum produto cadastrado.</div>}
+          </div>
+        </div>
+      </div>
+
       <div className="painel">
         <h3>Clientes</h3>
         <div className="lista">
