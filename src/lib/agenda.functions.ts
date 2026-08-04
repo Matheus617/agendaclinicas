@@ -140,6 +140,9 @@ export const salvarVisita = createServerFn({ method: "POST" })
       especialista_id?: string | null;
       sala_id?: string | null;
       especialidade_id?: string | null;
+      servico_id?: string | null;
+      vendedor?: string | null;
+      produtos?: { produto_id?: string | null; nome: string; quantidade: number; valor_unit: number; comissao_pct: number }[];
       data?: string | null;
       hora_inicio?: string | null;
       hora_fim?: string | null;
@@ -178,7 +181,7 @@ export const salvarVisita = createServerFn({ method: "POST" })
       const { data: doDia } = await context.supabase
         .from("visitas")
         .select(
-          "id, paciente_id, especialista_id, sala_id, especialidade_id, data, hora_inicio, hora_fim, etapa, origem, valor, observacoes, pagamento, forma_pagamento, pago_em",
+          "id, paciente_id, especialista_id, sala_id, especialidade_id, servico_id, vendedor, data, hora_inicio, hora_fim, etapa, origem, valor, observacoes, pagamento, forma_pagamento, pago_em",
         )
         .eq("unidade_id", unidade_id)
         .eq("data", data.data);
@@ -193,18 +196,20 @@ export const salvarVisita = createServerFn({ method: "POST" })
       const choque = conflito((doDia || []) as Visita[], alvo);
       if (choque)
         throw new Error(
-          `Conflito de horário: já existe uma visita das ${choque.hora_inicio} às ${choque.hora_fim} para este especialista ou sala.`,
+          `Já existe uma visita começando às ${choque.hora_inicio} para este especialista ou sala. Escolha outro horário de início (pode intercalar de 30 em 30 minutos).`,
         );
       await checarLotacao(context.supabase, unidade_id, (doDia || []) as Visita[], alvo);
     }
 
-    const { error } = await context.supabase.from("visitas").upsert({
+    const { data: salva, error } = await context.supabase.from("visitas").upsert({
       id: data.id,
       unidade_id,
       paciente_id,
       especialista_id: data.especialista_id || null,
       sala_id: data.sala_id || null,
       especialidade_id: data.especialidade_id || null,
+      servico_id: data.servico_id || null,
+      vendedor: data.vendedor?.trim() || null,
       data: data.data || null,
       hora_inicio: data.hora_inicio || null,
       hora_fim: data.hora_fim || null,
@@ -216,6 +221,79 @@ export const salvarVisita = createServerFn({ method: "POST" })
       forma_pagamento: data.forma_pagamento || null,
       pago_em: data.pagamento === "pago" ? new Date().toISOString() : null,
       criado_por: context.userId,
+    })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+
+    if (data.produtos && salva?.id) {
+      await context.supabase.from("visita_produtos").delete().eq("visita_id", salva.id);
+      const itens = data.produtos.filter((p) => p.nome.trim() && p.quantidade > 0);
+      if (itens.length) {
+        const { error: erroItens } = await context.supabase.from("visita_produtos").insert(
+          itens.map((p) => ({
+            unidade_id,
+            visita_id: salva.id,
+            produto_id: p.produto_id || null,
+            nome: p.nome.trim(),
+            quantidade: p.quantidade,
+            valor_unit: p.valor_unit,
+            comissao_pct: p.comissao_pct,
+          })),
+        );
+        if (erroItens) throw new Error(erroItens.message);
+      }
+    }
+    return { ok: true };
+  });
+
+export const salvarServico = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: {
+      id?: string;
+      nome: string;
+      especialidade_id?: string | null;
+      duracao_min?: number;
+      valor?: number;
+      unidadeId?: string | null;
+    }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const email = (context.claims.email as string) || "";
+    const unidade_id = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
+    const nome = data.nome.trim();
+    if (nome.length < 2) throw new Error("Informe o nome do serviço.");
+    const { error } = await context.supabase.from("servicos").upsert({
+      id: data.id,
+      unidade_id,
+      nome,
+      especialidade_id: data.especialidade_id || null,
+      duracao_min: data.duracao_min ?? 60,
+      valor: data.valor ?? 0,
+      ativo: true,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const salvarProduto = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { id?: string; nome: string; valor?: number; comissao_pct?: number; unidadeId?: string | null }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const email = (context.claims.email as string) || "";
+    const unidade_id = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
+    const nome = data.nome.trim();
+    if (nome.length < 2) throw new Error("Informe o nome do produto.");
+    const { error } = await context.supabase.from("produtos").upsert({
+      id: data.id,
+      unidade_id,
+      nome,
+      valor: data.valor ?? 0,
+      comissao_pct: data.comissao_pct ?? 10,
+      ativo: true,
     });
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -261,6 +339,8 @@ export const removerRegistro = createServerFn({ method: "POST" })
         | "salas"
         | "especialistas"
         | "especialidades"
+        | "servicos"
+        | "produtos"
         | "anamnese_perguntas"
         | "anamnese_modelos"
         | "relatorios_sessao";
