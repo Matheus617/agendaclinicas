@@ -121,7 +121,7 @@ type FormVisita = {
   paciente_id: string;
   nomeNovo: string;
   telefoneNovo: string;
-  idadeNovo: string;
+  nascNovo: string;
   especialista_id: string;
   sala_id: string;
   especialidade_id: string;
@@ -143,7 +143,7 @@ const VAZIO: FormVisita = {
   paciente_id: "",
   nomeNovo: "",
   telefoneNovo: "",
-  idadeNovo: "",
+  nascNovo: "",
   especialista_id: "",
   sala_id: "",
   especialidade_id: "",
