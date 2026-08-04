@@ -770,15 +770,32 @@ function Agenda() {
 
             <div className="campo">
               <label>Cliente</label>
+              <input
+                className="entrada"
+                placeholder="Buscar cliente por nome ou telefone…"
+                value={form.buscaCliente}
+                onChange={(e) => setForm({ ...form, buscaCliente: e.target.value })}
+                style={{ marginBottom: 6 }}
+              />
               <select
                 className="entrada"
                 value={form.paciente_id}
                 onChange={(e) => setForm({ ...form, paciente_id: e.target.value })}
               >
                 <option value="">➕ Novo cliente</option>
-                {dados.pacientes.map((p) => (
-                  <option key={p.id} value={p.id}>{p.nome}{p.telefone ? ` · ${p.telefone}` : ""}</option>
-                ))}
+                {dados.pacientes
+                  .filter((p) => {
+                    const b = form.buscaCliente.trim().toLowerCase();
+                    if (!b) return true;
+                    if (p.id === form.paciente_id) return true;
+                    return (
+                      p.nome.toLowerCase().includes(b) ||
+                      (p.telefone || "").replace(/\D/g, "").includes(b.replace(/\D/g, "") || "\u0000")
+                    );
+                  })
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>{p.nome}{p.telefone ? ` · ${p.telefone}` : ""}</option>
+                  ))}
               </select>
             </div>
 
