@@ -11,6 +11,8 @@ import {
   salvarPaciente,
   salvarSala,
   salvarVisita,
+  salvarServico,
+  salvarProduto,
   salvarPerguntaAnamnese,
   salvarAnamnese,
   salvarRelatorioSessao,
@@ -29,6 +31,8 @@ import {
   ETAPA_ROTULO,
   PAGAMENTOS,
   PAGAMENTO_ROTULO,
+  ORIGENS,
+  FORMAS_PAGAMENTO,
   type AgendaDados,
   type Etapa,
   type Paciente,
@@ -116,15 +120,27 @@ const COBRANCAS: { valor: Cobranca; rotulo: string; ajuda: string }[] = [
   { valor: "sessao", rotulo: "Pagamento sessão a sessão (tudo em aberto)", ajuda: "Nenhuma sessão é quitada agora; dê baixa a cada atendimento." },
 ];
 
+type ItemVenda = {
+  produto_id: string;
+  nome: string;
+  quantidade: number;
+  valor_unit: number;
+  comissao_pct: number;
+};
+
 type FormVisita = {
   id?: string;
   paciente_id: string;
+  buscaCliente: string;
   nomeNovo: string;
   telefoneNovo: string;
   nascNovo: string;
   especialista_id: string;
   sala_id: string;
   especialidade_id: string;
+  servico_id: string;
+  vendedor: string;
+  produtos: ItemVenda[];
   data: string;
   hora_inicio: string;
   hora_fim: string;
@@ -141,12 +157,16 @@ type FormVisita = {
 
 const VAZIO: FormVisita = {
   paciente_id: "",
+  buscaCliente: "",
   nomeNovo: "",
   telefoneNovo: "",
   nascNovo: "",
   especialista_id: "",
   sala_id: "",
   especialidade_id: "",
+  servico_id: "",
+  vendedor: "",
+  produtos: [],
   data: "",
   hora_inicio: "",
   hora_fim: "",
@@ -170,6 +190,8 @@ function Agenda() {
   const fnSala = useServerFn(salvarSala);
   const fnEspecialista = useServerFn(salvarEspecialista);
   const fnPaciente = useServerFn(salvarPaciente);
+  const fnServico = useServerFn(salvarServico);
+  const fnProduto = useServerFn(salvarProduto);
   const fnPagamento = useServerFn(confirmarPagamento);
   const fnPergunta = useServerFn(salvarPerguntaAnamnese);
   const fnAnamnese = useServerFn(salvarAnamnese);
@@ -318,12 +340,24 @@ function Agenda() {
     setForm({
       id: v.id,
       paciente_id: v.paciente_id || "",
+      buscaCliente: "",
       nomeNovo: "",
       telefoneNovo: "",
       nascNovo: "",
       especialista_id: v.especialista_id || "",
       sala_id: v.sala_id || "",
       especialidade_id: v.especialidade_id || "",
+      servico_id: v.servico_id || "",
+      vendedor: v.vendedor || "",
+      produtos: (dados?.visitaProdutos || [])
+        .filter((i) => i.visita_id === v.id)
+        .map((i) => ({
+          produto_id: i.produto_id || "",
+          nome: i.nome,
+          quantidade: i.quantidade,
+          valor_unit: Number(i.valor_unit) || 0,
+          comissao_pct: Number(i.comissao_pct) || 0,
+        })),
       data: v.data || "",
       hora_inicio: v.hora_inicio || "",
       hora_fim: v.hora_fim || "",
