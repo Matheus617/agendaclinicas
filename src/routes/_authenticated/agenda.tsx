@@ -1936,7 +1936,7 @@ function Cadastros({
         </div>
 
         <div className="painel">
-          <h3>Produtos (venda casada)</h3>
+          <h3>Produtos</h3>
           <div className="form-linha" style={{ gridTemplateColumns: "1fr 110px 110px auto" }}>
             <div className="campo"><label>Nome</label><input className="entrada" value={prod.nome} onChange={(e) => setProd({ ...prod, nome: e.target.value })} /></div>
             <div className="campo"><label>Valor (R$)</label><input className="entrada" inputMode="decimal" value={prod.valor} onChange={(e) => setProd({ ...prod, valor: e.target.value })} /></div>
