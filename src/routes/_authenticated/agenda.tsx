@@ -928,6 +928,20 @@ function Agenda() {
                 <button
                   type="button"
                   className="btn"
+                  onClick={() => {
+                    const pid = form.paciente_id!;
+                    setForm(null);
+                    setFocoCliente(pid);
+                    setAba("clientes");
+                  }}
+                >
+                  Abrir cadastro do cliente
+                </button>
+              )}
+              {form.id && form.paciente_id && (
+                <button
+                  type="button"
+                  className="btn"
                   onClick={() =>
                     abrirNova({
                       paciente_id: form.paciente_id,
