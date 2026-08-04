@@ -320,7 +320,7 @@ function Agenda() {
       paciente_id: v.paciente_id || "",
       nomeNovo: "",
       telefoneNovo: "",
-      idadeNovo: "",
+      nascNovo: "",
       especialista_id: v.especialista_id || "",
       sala_id: v.sala_id || "",
       especialidade_id: v.especialidade_id || "",
@@ -344,20 +344,21 @@ function Agenda() {
     if (!form) return;
     const nomeNovo = form.nomeNovo.trim();
     const telefoneNovo = form.telefoneNovo.trim();
-    const idadeNovo = form.idadeNovo.trim();
+    const nascNovo = form.nascNovo.trim();
     const valor = form.valor.trim();
     const observacoes = form.observacoes.trim();
     if (!form.paciente_id) {
       if (nomeNovo.length < 2) return setErroForm("Informe o nome do cliente.");
       if (telefoneNovo.replace(/\D/g, "").length < 10)
         return setErroForm("Informe o telefone WhatsApp com DDD.");
-      if (!idadeNovo) return setErroForm("Informe a idade.");
+      if (!nascNovo) return setErroForm("Informe a data de nascimento.");
     }
     if (!form.especialidade_id && !form.especialista_id && !form.sala_id)
       return setErroForm("Escolha ao menos uma especialidade, especialista ou sala.");
     if (!form.data) return setErroForm("Informe a data da visita.");
-    if (!form.hora_inicio || !form.hora_fim) return setErroForm("Informe o horário de início e fim.");
-    if (form.hora_fim <= form.hora_inicio)
+    if (!form.hora_inicio) return setErroForm("Informe o horário de início.");
+    const horaFim = form.hora_fim || paraHora(paraMin(form.hora_inicio) + 60);
+    if (horaFim <= form.hora_inicio)
       return setErroForm("O horário final deve ser maior que o inicial.");
     if (!valor || Number.isNaN(Number(valor))) return setErroForm("Informe um valor válido.");
     const repetir = !form.id && form.recorrencia !== "";
@@ -370,7 +371,12 @@ function Agenda() {
       let pacienteId = form.paciente_id || null;
       if (!pacienteId && qtd > 1) {
         const novo = await fnPaciente({
-          data: { nome: nomeNovo, telefone: telefoneNovo, idade: idadeNovo, unidadeId: unidadeSel || null },
+          data: {
+            nome: nomeNovo,
+            telefone: telefoneNovo,
+            data_nascimento: nascNovo || null,
+            unidadeId: unidadeSel || null,
+          },
         });
         pacienteId = novo.id;
       }
@@ -387,13 +393,15 @@ function Agenda() {
             id: i === 0 ? form.id : undefined,
             paciente_id: pacienteId,
             pacienteNovo:
-              pacienteId || i > 0 ? null : { nome: nomeNovo, telefone: telefoneNovo, idade: idadeNovo },
+              pacienteId || i > 0
+                ? null
+                : { nome: nomeNovo, telefone: telefoneNovo, data_nascimento: nascNovo || null },
             especialista_id: form.especialista_id || null,
             sala_id: form.sala_id || null,
             especialidade_id: form.especialidade_id || null,
             data: dataSessao || null,
             hora_inicio: form.hora_inicio || null,
-            hora_fim: form.hora_fim || null,
+            hora_fim: horaFim || null,
             etapa: form.etapa,
             origem: form.origem.trim() || null,
             valor: Number(valor),
