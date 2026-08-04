@@ -113,6 +113,19 @@ function mascaraWhatsapp(valor: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
+function valorLista(lista: readonly string[], valor: string) {
+  if (!valor) return "";
+  return lista.includes(valor) ? valor : "Outro";
+}
+
+function totalProdutos(itens: { quantidade: number; valor_unit: number }[]) {
+  return itens.reduce((s, i) => s + i.quantidade * i.valor_unit, 0);
+}
+
+function comissaoProdutos(itens: { quantidade: number; valor_unit: number; comissao_pct: number }[]) {
+  return itens.reduce((s, i) => s + (i.quantidade * i.valor_unit * i.comissao_pct) / 100, 0);
+}
+
 type Cobranca = "pacote" | "primeira" | "sessao";
 const COBRANCAS: { valor: Cobranca; rotulo: string; ajuda: string }[] = [
   { valor: "pacote", rotulo: "Pacote quitado agora (todas as sessões pagas)", ajuda: "Todas as sessões geradas já entram como pagas." },
