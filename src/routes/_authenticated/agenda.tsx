@@ -1004,7 +1004,7 @@ type FormCliente = {
   nome: string;
   telefone: string;
   email: string;
-  idade: string;
+  data_nascimento: string;
   observacoes: string;
   plano_pagamento: string;
   sessoes_contratadas: string;
@@ -1013,6 +1013,29 @@ type FormCliente = {
 
 function moeda(v: number) {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function idadeAnos(nascimento?: string | null): number | null {
+  if (!nascimento) return null;
+  const d = new Date(`${nascimento}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return null;
+  const hoje = new Date();
+  let anos = hoje.getFullYear() - d.getFullYear();
+  const m = hoje.getMonth() - d.getMonth();
+  if (m < 0 || (m === 0 && hoje.getDate() < d.getDate())) anos--;
+  return anos >= 0 && anos < 130 ? anos : null;
+}
+
+function dataBr(valor?: string | null) {
+  if (!valor) return "";
+  const [a, m, d] = valor.split("-");
+  return d ? `${d}/${m}/${a}` : valor;
+}
+
+function resumoIdade(p: { data_nascimento?: string | null; idade?: string | null }) {
+  const anos = idadeAnos(p.data_nascimento);
+  if (anos != null) return `${dataBr(p.data_nascimento)} (${anos} anos)`;
+  return p.idade ? `${p.idade} anos` : "";
 }
 
 function HistoricoCliente({
