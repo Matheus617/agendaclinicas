@@ -909,7 +909,36 @@ function Agenda() {
               </div>
               <div className="campo">
                 <label>Origem do contato</label>
-                <input className="entrada" placeholder="Instagram, indicação…" value={form.origem} onChange={(e) => setForm({ ...form, origem: e.target.value })} />
+                <select
+                  className="entrada"
+                  value={valorLista(ORIGENS, form.origem)}
+                  onChange={(e) => setForm({ ...form, origem: e.target.value })}
+                >
+                  <option value="">—</option>
+                  {ORIGENS.map((o) => <option key={o} value={o}>{o}</option>)}
+                </select>
+                {valorLista(ORIGENS, form.origem) === "Outro" && (
+                  <input
+                    className="entrada"
+                    style={{ marginTop: 6 }}
+                    placeholder="Qual a origem?"
+                    value={form.origem === "Outro" ? "" : form.origem}
+                    onChange={(e) => setForm({ ...form, origem: e.target.value || "Outro" })}
+                  />
+                )}
+              </div>
+              <div className="campo">
+                <label>Vendedor (comissão)</label>
+                <input
+                  className="entrada"
+                  list="lista-vendedores"
+                  placeholder="Quem vendeu os produtos"
+                  value={form.vendedor}
+                  onChange={(e) => setForm({ ...form, vendedor: e.target.value })}
+                />
+                <datalist id="lista-vendedores">
+                  {dados.especialistas.map((e) => <option key={e.id} value={e.nome} />)}
+                </datalist>
               </div>
             </div>
 
@@ -919,6 +948,31 @@ function Agenda() {
             </div>
 
             <div className="form-linha">
+              <div className="campo">
+                <label>Serviço</label>
+                <select
+                  className="entrada"
+                  value={form.servico_id}
+                  onChange={(e) => {
+                    const s = dados.servicos.find((x) => x.id === e.target.value);
+                    setForm({
+                      ...form,
+                      servico_id: e.target.value,
+                      valor: s ? String(s.valor) : form.valor,
+                      especialidade_id: s?.especialidade_id || form.especialidade_id,
+                      hora_fim:
+                        s && form.hora_inicio
+                          ? paraHora(paraMin(form.hora_inicio) + (s.duracao_min || 60))
+                          : form.hora_fim,
+                    });
+                  }}
+                >
+                  <option value="">— serviço avulso</option>
+                  {dados.servicos.filter((s) => s.ativo).map((s) => (
+                    <option key={s.id} value={s.id}>{s.nome} · {moeda(Number(s.valor) || 0)}</option>
+                  ))}
+                </select>
+              </div>
               <div className="campo">
                 <label>Valor por sessão (R$)</label>
                 <input className="entrada" inputMode="decimal" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} />
@@ -937,13 +991,90 @@ function Agenda() {
               </div>
               <div className="campo">
                 <label>Forma de pagamento</label>
-                <input
+                <select
                   className="entrada"
-                  placeholder="Pix, cartão, plano de sessões…"
-                  value={form.forma_pagamento}
+                  value={valorLista(FORMAS_PAGAMENTO, form.forma_pagamento)}
                   onChange={(e) => setForm({ ...form, forma_pagamento: e.target.value })}
-                />
+                >
+                  <option value="">—</option>
+                  {FORMAS_PAGAMENTO.map((f) => <option key={f} value={f}>{f}</option>)}
+                </select>
+                {valorLista(FORMAS_PAGAMENTO, form.forma_pagamento) === "Outro" && (
+                  <input
+                    className="entrada"
+                    style={{ marginTop: 6 }}
+                    placeholder="Qual a forma?"
+                    value={form.forma_pagamento === "Outro" ? "" : form.forma_pagamento}
+                    onChange={(e) => setForm({ ...form, forma_pagamento: e.target.value || "Outro" })}
+                  />
+                )}
               </div>
+            </div>
+
+            <div className="campo">
+              <label>Produtos vendidos (venda casada)</label>
+              <div className="form-linha" style={{ gridTemplateColumns: "1fr auto" }}>
+                <select
+                  className="entrada"
+                  value=""
+                  onChange={(e) => {
+                    const p = dados.produtos.find((x) => x.id === e.target.value);
+                    if (!p) return;
+                    setForm({
+                      ...form,
+                      produtos: [
+                        ...form.produtos,
+                        {
+                          produto_id: p.id,
+                          nome: p.nome,
+                          quantidade: 1,
+                          valor_unit: Number(p.valor) || 0,
+                          comissao_pct: Number(p.comissao_pct) || 10,
+                        },
+                      ],
+                    });
+                  }}
+                >
+                  <option value="">➕ Adicionar produto…</option>
+                  {dados.produtos.filter((p) => p.ativo).map((p) => (
+                    <option key={p.id} value={p.id}>{p.nome} · {moeda(Number(p.valor) || 0)}</option>
+                  ))}
+                </select>
+                <div className="entrada" style={{ display: "flex", alignItems: "center", fontSize: 12 }}>
+                  Produtos {moeda(totalProdutos(form.produtos))} · comissão {moeda(comissaoProdutos(form.produtos))}
+                </div>
+              </div>
+              {form.produtos.map((item, i) => (
+                <div key={i} className="form-linha" style={{ gridTemplateColumns: "1fr 80px 110px 90px auto", marginTop: 6 }}>
+                  <input
+                    className="entrada"
+                    value={item.nome}
+                    onChange={(e) => setForm({ ...form, produtos: form.produtos.map((x, j) => (j === i ? { ...x, nome: e.target.value } : x)) })}
+                  />
+                  <input
+                    className="entrada"
+                    inputMode="numeric"
+                    value={item.quantidade}
+                    onChange={(e) => setForm({ ...form, produtos: form.produtos.map((x, j) => (j === i ? { ...x, quantidade: Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1) } : x)) })}
+                  />
+                  <input
+                    className="entrada"
+                    inputMode="decimal"
+                    value={item.valor_unit}
+                    onChange={(e) => setForm({ ...form, produtos: form.produtos.map((x, j) => (j === i ? { ...x, valor_unit: Number(e.target.value.replace(",", ".")) || 0 } : x)) })}
+                  />
+                  <input
+                    className="entrada"
+                    inputMode="decimal"
+                    title="Comissão %"
+                    value={item.comissao_pct}
+                    onChange={(e) => setForm({ ...form, produtos: form.produtos.map((x, j) => (j === i ? { ...x, comissao_pct: Number(e.target.value.replace(",", ".")) || 0 } : x)) })}
+                  />
+                  <button type="button" className="btn btn-perigo" onClick={() => setForm({ ...form, produtos: form.produtos.filter((_, j) => j !== i) })}>
+                    Remover
+                  </button>
+                </div>
+              ))}
             </div>
 
             {!form.id && (
