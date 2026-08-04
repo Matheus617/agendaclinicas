@@ -627,41 +627,54 @@ function Agenda() {
                     })()}
                     {colunas.map((c) => {
                       const dentro = m >= paraMin(c.hora_inicio) && m < paraMin(c.hora_fim);
-                      const v = visitasDoDia.find(
-                        (x) =>
-                          (x.especialidade_id || "") === c.id &&
-                          x.hora_inicio &&
-                          paraMin(x.hora_inicio) <= m &&
-                          m < paraMin(x.hora_fim || x.hora_inicio),
-                      );
-                      if (v) {
-                        const iniMin = paraMin(v.hora_inicio!);
-                        const passoSlot = slots.length > 1 ? slots[1] - slots[0] : 30;
-                        const inicio =
-                          (iniMin > m - passoSlot && iniMin <= m) || (m === slots[0] && iniMin < m);
-                        const ultima = inicio && semProxima(v);
+                      const passoSlot = slots.length > 1 ? slots[1] - slots[0] : PASSO;
+                      const naColuna = visitasDoDia.filter((x) => {
+                        if ((x.especialidade_id || "") !== c.id || !x.hora_inicio) return false;
+                        const ini = paraMin(x.hora_inicio);
+                        return ini >= m && ini < m + passoSlot;
+                      });
+                      if (naColuna.length > 0) {
                         return (
-                          <button
-                            key={(c.id || "sem") + m}
-                            className={`grade-celula ocupada ${inicio ? "inicio" : "cont"} ${ultima ? "ultima" : ""}`}
-                            title={ultima ? "Sem próximas visitas agendadas — ofereça um novo pacote" : undefined}
-                            style={{ borderLeftColor: c.cor }}
-                            onClick={() => abrirEdicao(v)}
-                          >
-                            {inicio && (
-                              <>
-                                <strong>{nomePaciente(v.paciente_id)}</strong>
-                                <span>
-                                  {v.hora_inicio}–{v.hora_fim} · {ETAPA_ROTULO[v.etapa]}
-                                </span>
-                                <span>
-                                  {dados?.especialistas.find((e) => e.id === v.especialista_id)?.nome ||
-                                    "Sem especialista"}
-                                </span>
-                                {ultima && <span className="selo-ultima">Última sessão · ofertar pacote</span>}
-                              </>
+                          <div key={(c.id || "sem") + m} className="grade-celula ocupada inicio multi">
+                            {naColuna.map((v) => {
+                              const ultima = semProxima(v);
+                              return (
+                                <button
+                                  key={v.id}
+                                  type="button"
+                                  className={`grade-item ${ultima ? "ultima" : ""}`}
+                                  title={ultima ? "Sem próximas visitas agendadas — ofereça um novo pacote" : undefined}
+                                  style={{ borderLeftColor: c.cor }}
+                                  onClick={() => abrirEdicao(v)}
+                                >
+                                  <strong>{nomePaciente(v.paciente_id)}</strong>
+                                  <span>
+                                    {v.hora_inicio}–{v.hora_fim} · {ETAPA_ROTULO[v.etapa]}
+                                  </span>
+                                  <span>
+                                    {dados?.especialistas.find((e) => e.id === v.especialista_id)?.nome ||
+                                      "Sem especialista"}
+                                  </span>
+                                  {ultima && <span className="selo-ultima">Última sessão · ofertar pacote</span>}
+                                </button>
+                              );
+                            })}
+                            {dentro && (
+                              <button
+                                type="button"
+                                className="grade-add"
+                                onClick={() =>
+                                  abrirNova({
+                                    especialidade_id: c.id,
+                                    hora_inicio: paraHora(m),
+                                    hora_fim: paraHora(m + c.duracao_min),
+                                  })
+                                }
+                              >
+                                + encaixar
+                              </button>
                             )}
-                          </button>
+                          </div>
                         );
                       }
                       return (
