@@ -340,6 +340,9 @@ input[type="color"].entrada { padding: 4px; height: 40px; cursor: pointer; }
 .grade-item strong { font-size: 12px; }
 .grade-item span { font-size: 10px; color: var(--texto-fraco); }
 .grade-item.ultima { background: color-mix(in srgb, var(--alerta, #d98a00) 14%, transparent); border-left-color: var(--alerta, #d98a00); }
+.grade-celula.continua { background: color-mix(in srgb, var(--acento) 8%, transparent); }
+.grade-item.cont { opacity: 0.8; padding: 3px 6px; border-style: dashed; }
+.grade-item.cont span { font-size: 10px; }
 .grade-add { font-size: 10px; color: var(--texto-fraco); border: 1px dashed var(--borda); border-radius: 8px; padding: 2px; background: transparent; cursor: pointer; }
 .grade-add:hover { background: var(--acento-suave); }
 .resumo-vazio { color: var(--texto-fraco); font-size: 11px; opacity: .5; }
