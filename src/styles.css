@@ -427,3 +427,18 @@ button.fonte-item { font: inherit; color: inherit; }
 
 .form-unidade { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
 .form-unidade input[type="email"] { width: 100%; }
+
+.grupo-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+}
+.grupo-export .rotulo-mini {
+  font-size: 12px;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
