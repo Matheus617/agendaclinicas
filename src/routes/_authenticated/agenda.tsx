@@ -556,38 +556,35 @@ function Agenda() {
             <button className="btn" onClick={() => setDia(hojeIso())}>Hoje</button>
             <button className="btn" onClick={() => setDia(somarDias(dia, 1))}>→</button>
             <input className="entrada" type="date" value={dia} onChange={(e) => setDia(e.target.value)} style={{ width: 170 }} />
-            <button
-              className="btn"
-              title="Baixar planilha com nome, telefone, horário e especialidade para confirmar as visitas"
-              onClick={() => {
-                if (!dados) return;
-                exportarAgendaExcel({
-                  data: dia,
-                  visitas: dados.visitas,
-                  pacientes: dados.pacientes,
-                  especialidades: dados.especialidades,
-                  especialistas: dados.especialistas,
-                });
-              }}
-            >
-              ⬇ Excel do dia
-            </button>
-            <button
-              className="btn"
-              title="Baixar planilha das visitas de amanhã"
-              onClick={() => {
-                if (!dados) return;
-                exportarAgendaExcel({
-                  data: somarDias(hojeIso(), 1),
-                  visitas: dados.visitas,
-                  pacientes: dados.pacientes,
-                  especialidades: dados.especialidades,
-                  especialistas: dados.especialistas,
-                });
-              }}
-            >
-              ⬇ Amanhã
-            </button>
+            <span className="grupo-export">
+              <label className="rotulo-mini">Exportar</label>
+              <input
+                className="entrada"
+                type="date"
+                value={dataExport}
+                onChange={(e) => setDataExport(e.target.value)}
+                style={{ width: 160 }}
+                title="Escolha a data da planilha de confirmação"
+              />
+              <button className="btn" onClick={() => setDataExport(dia)} title="Usar a data da agenda">Dia</button>
+              <button className="btn" onClick={() => setDataExport(somarDias(hojeIso(), 1))} title="Usar amanhã">Amanhã</button>
+              <button
+                className="btn"
+                title="Baixar planilha com nome, telefone, horário e especialidade para confirmar as visitas"
+                onClick={() => {
+                  if (!dados) return;
+                  exportarAgendaExcel({
+                    data: dataExport,
+                    visitas: dados.visitas,
+                    pacientes: dados.pacientes,
+                    especialidades: dados.especialidades,
+                    especialistas: dados.especialistas,
+                  });
+                }}
+              >
+                ⬇ Excel
+              </button>
+            </span>
             <strong style={{ marginLeft: "auto" }}>{dataLonga(dia)}</strong>
           </div>
 
