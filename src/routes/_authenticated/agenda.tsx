@@ -635,6 +635,12 @@ function Agenda() {
                         const ini = paraMin(x.hora_inicio);
                         return ini >= m && ini < m + passoSlot;
                       });
+                      const atravessa = visitasDoDia.filter((x) => {
+                        if ((x.especialidade_id || "") !== c.id || !x.hora_inicio || !x.hora_fim) return false;
+                        const ini = paraMin(x.hora_inicio);
+                        const fim = paraMin(x.hora_fim);
+                        return ini < m && fim > m;
+                      });
                       if (naColuna.length > 0) {
                         return (
                           <div key={(c.id || "sem") + m} className="grade-celula ocupada inicio multi">
@@ -661,6 +667,40 @@ function Agenda() {
                                 </button>
                               );
                             })}
+                            {dentro && (
+                              <button
+                                type="button"
+                                className="grade-add"
+                                onClick={() =>
+                                  abrirNova({
+                                    especialidade_id: c.id,
+                                    hora_inicio: paraHora(m),
+                                    hora_fim: paraHora(m + c.duracao_min),
+                                  })
+                                }
+                              >
+                                + encaixar
+                              </button>
+                            )}
+                          </div>
+                        );
+                      }
+                      if (atravessa.length > 0) {
+                        return (
+                          <div key={(c.id || "sem") + m} className="grade-celula ocupada continua multi">
+                            {atravessa.map((v) => (
+                              <button
+                                key={"c" + v.id}
+                                type="button"
+                                className="grade-item cont"
+                                style={{ borderLeftColor: c.cor }}
+                                onClick={() => abrirEdicao(v)}
+                              >
+                                <span>
+                                  {nomePaciente(v.paciente_id)} · até {v.hora_fim}
+                                </span>
+                              </button>
+                            ))}
                             {dentro && (
                               <button
                                 type="button"
