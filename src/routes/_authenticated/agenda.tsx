@@ -225,6 +225,7 @@ function Agenda() {
   const [aba, setAba] = useState<"agenda" | "fluxo" | "clientes" | "cadastros">("agenda");
   const [focoCliente, setFocoCliente] = useState<string | null>(null);
   const [dia, setDia] = useState(hojeIso());
+  const [dataExport, setDataExport] = useState(() => somarDias(hojeIso(), 1));
   const [dados, setDados] = useState<AgendaDados | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
