@@ -567,7 +567,6 @@ function Agenda() {
                 style={{ width: 160 }}
                 title="Escolha a data da planilha de confirmação"
               />
-              <button className="btn" onClick={() => setDataExport(dia)} title="Usar a data da agenda">Dia</button>
               <button className="btn" onClick={() => setDataExport(somarDias(hojeIso(), 1))} title="Usar amanhã">Amanhã</button>
               <button
                 className="btn"
