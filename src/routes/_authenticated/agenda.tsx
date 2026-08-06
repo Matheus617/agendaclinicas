@@ -1548,6 +1548,13 @@ function Clientes({
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
         />
+        <div style={{ marginTop: 10 }}>
+          <NovoCliente
+            pacientes={dados.pacientes}
+            onSalvar={onSalvarCliente}
+            onAbrirExistente={(id) => { setSelId(id); setForm(null); }}
+          />
+        </div>
         <div className="lista" style={{ marginTop: 10 }}>
           {lista.map((p) => (
             <button
