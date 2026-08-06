@@ -23,6 +23,7 @@ import {
   removerArquivoCliente,
 } from "@/lib/agenda.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { NovoCliente } from "@/components/NovoCliente";
 import { exportarProntuarioPdf } from "@/lib/pdfCliente";
 import { exportarAgendaExcel } from "@/lib/exportarAgenda";
 import { meuContexto, listarUnidades } from "@/lib/conta.functions";
@@ -850,6 +851,10 @@ function Agenda() {
           dados={dados}
           onEspecialidade={async (v) => { await fnEspecialidade({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onSala={async (v) => { await fnSala({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onSalvarCliente={async (v) => {
+            await fnPaciente({ data: { ...v, unidadeId: unidadeSel || null } });
+            await carregar();
+          }}
           onServico={async (v) => { await fnServico({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onProduto={async (v) => { await fnProduto({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onEspecialista={async (v) => { await fnEspecialista({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
@@ -1548,6 +1553,13 @@ function Clientes({
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
         />
+        <div style={{ marginTop: 10 }}>
+          <NovoCliente
+            pacientes={dados.pacientes}
+            onSalvar={onSalvarCliente}
+            onAbrirExistente={(id) => { setSelId(id); setForm(null); }}
+          />
+        </div>
         <div className="lista" style={{ marginTop: 10 }}>
           {lista.map((p) => (
             <button
@@ -1707,6 +1719,7 @@ function Cadastros({
   dados,
   onEspecialidade,
   onSala,
+  onSalvarCliente,
   onServico,
   onProduto,
   onEspecialista,
@@ -1717,6 +1730,13 @@ function Cadastros({
   dados: AgendaDados;
   onEspecialidade: (v: { id?: string; nome: string; cor: string }) => Promise<void>;
   onSala: (v: { nome: string; observacao?: string }) => Promise<void>;
+  onSalvarCliente: (v: {
+    nome: string;
+    telefone?: string;
+    email?: string;
+    data_nascimento?: string | null;
+    observacoes?: string;
+  }) => Promise<void>;
   onServico: (v: { id?: string; nome: string; especialidade_id?: string | null; duracao_min?: number; valor?: number }) => Promise<void>;
   onProduto: (v: { id?: string; nome: string; valor?: number; comissao_pct?: number }) => Promise<void>;
   onEspecialista: (v: {
@@ -1775,6 +1795,14 @@ function Cadastros({
   return (
     <>
       {erro && <div className="aviso erro">{erro}</div>}
+      <div className="painel" style={{ marginBottom: 14 }}>
+        <h3>Clientes</h3>
+        <div className="subtitulo">
+          Antes de cadastrar, o sistema confere nome (mesmo com grafias diferentes), telefone, data de
+          nascimento e e-mail para evitar clientes repetidos.
+        </div>
+        <NovoCliente pacientes={dados.pacientes} onSalvar={onSalvarCliente} />
+      </div>
       <div className="grid-2">
         <div className="painel">
           <h3>Especialidades</h3>
