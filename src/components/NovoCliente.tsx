@@ -158,13 +158,14 @@ export function NovoCliente({
     );
 
   return (
-    <div style={{ marginTop: 10 }}>
-      <div className="form-linha">
+    <div style={{ marginTop: 10, minWidth: 0 }}>
+      <div className="form-cliente">
         <div className="campo">
           <label>Nome completo</label>
           <input
             className="entrada"
             placeholder="Nome e sobrenome"
+            type="text"
             value={form.nome}
             onChange={(e) => { setForm({ ...form, nome: e.target.value }); setConfirmado(false); }}
           />
@@ -189,7 +190,7 @@ export function NovoCliente({
           />
         </div>
       </div>
-      <div className="form-linha">
+      <div className="form-cliente">
         <div className="campo">
           <label>E-mail (opcional)</label>
           <input className="entrada" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
@@ -241,7 +242,7 @@ export function NovoCliente({
 
       {erro && <div className="aviso erro" style={{ marginTop: 8 }}>{erro}</div>}
 
-      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 10 }}>
+      <div className="acoes-cliente">
         <button className="btn btn-fantasma" onClick={() => { setAberto(false); limpar(); }}>Cancelar</button>
         <button className="btn btn-primario" disabled={salvando} onClick={() => void salvar()}>
           {salvando ? "Salvando…" : "Cadastrar cliente"}
