@@ -851,6 +851,10 @@ function Agenda() {
           dados={dados}
           onEspecialidade={async (v) => { await fnEspecialidade({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onSala={async (v) => { await fnSala({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
+          onSalvarCliente={async (v) => {
+            await fnPaciente({ data: { ...v, unidadeId: unidadeSel || null } });
+            await carregar();
+          }}
           onServico={async (v) => { await fnServico({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onProduto={async (v) => { await fnProduto({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
           onEspecialista={async (v) => { await fnEspecialista({ data: { ...v, unidadeId: unidadeSel || null } }); await carregar(); }}
