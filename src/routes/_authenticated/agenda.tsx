@@ -1715,6 +1715,7 @@ function Cadastros({
   dados,
   onEspecialidade,
   onSala,
+  onSalvarCliente,
   onServico,
   onProduto,
   onEspecialista,
@@ -1725,6 +1726,13 @@ function Cadastros({
   dados: AgendaDados;
   onEspecialidade: (v: { id?: string; nome: string; cor: string }) => Promise<void>;
   onSala: (v: { nome: string; observacao?: string }) => Promise<void>;
+  onSalvarCliente: (v: {
+    nome: string;
+    telefone?: string;
+    email?: string;
+    data_nascimento?: string | null;
+    observacoes?: string;
+  }) => Promise<void>;
   onServico: (v: { id?: string; nome: string; especialidade_id?: string | null; duracao_min?: number; valor?: number }) => Promise<void>;
   onProduto: (v: { id?: string; nome: string; valor?: number; comissao_pct?: number }) => Promise<void>;
   onEspecialista: (v: {
@@ -1783,6 +1791,14 @@ function Cadastros({
   return (
     <>
       {erro && <div className="aviso erro">{erro}</div>}
+      <div className="painel" style={{ marginBottom: 14 }}>
+        <h3>Clientes</h3>
+        <div className="subtitulo">
+          Antes de cadastrar, o sistema confere nome (mesmo com grafias diferentes), telefone, data de
+          nascimento e e-mail para evitar clientes repetidos.
+        </div>
+        <NovoCliente pacientes={dados.pacientes} onSalvar={onSalvarCliente} />
+      </div>
       <div className="grid-2">
         <div className="painel">
           <h3>Especialidades</h3>
