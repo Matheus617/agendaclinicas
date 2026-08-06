@@ -246,6 +246,14 @@ input[type="text"], input[type="url"], input[type="password"], input[type="date"
 input:focus, select:focus { border-color: var(--acento-escuro); }
 select option { background: var(--card); color: var(--texto); }
 
+/* Formulário de novo cliente: colunas fluidas que cabem na barra lateral */
+.form-cliente { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; margin-top: 4px; }
+.form-cliente .campo { min-width: 0; }
+.form-cliente label { white-space: normal; }
+input.entrada, textarea.entrada { width: 100%; box-sizing: border-box; background: var(--bg-2); border: 1px solid var(--borda); color: var(--texto); padding: 10px 12px; border-radius: 10px; font-size: 14px; outline: none; }
+input.entrada:focus, textarea.entrada:focus { border-color: var(--acento-escuro); }
+.acoes-cliente { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+
 .lista-fontes { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
 .fonte-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg-2); border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; }
 .fonte-item .info { min-width: 0; }
