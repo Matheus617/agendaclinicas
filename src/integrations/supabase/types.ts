@@ -344,6 +344,7 @@ export type Database = {
           created_at: string
           criado_por: string | null
           descricao: string
+          especialista_id: string | null
           forma_pagamento: string | null
           id: string
           observacoes: string | null
@@ -362,6 +363,7 @@ export type Database = {
           created_at?: string
           criado_por?: string | null
           descricao: string
+          especialista_id?: string | null
           forma_pagamento?: string | null
           id?: string
           observacoes?: string | null
@@ -380,6 +382,7 @@ export type Database = {
           created_at?: string
           criado_por?: string | null
           descricao?: string
+          especialista_id?: string | null
           forma_pagamento?: string | null
           id?: string
           observacoes?: string | null
@@ -398,6 +401,13 @@ export type Database = {
             columns: ["conta_id"]
             isOneToOne: false
             referencedRelation: "financeiro_contas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financeiro_lancamentos_especialista_id_fkey"
+            columns: ["especialista_id"]
+            isOneToOne: false
+            referencedRelation: "especialistas"
             referencedColumns: ["id"]
           },
           {
