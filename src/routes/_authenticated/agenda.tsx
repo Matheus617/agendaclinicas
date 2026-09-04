@@ -221,7 +221,14 @@ function Agenda() {
 
   const [ctx, setCtx] = useState<Contexto | null>(null);
   const [unidades, setUnidades] = useState<Unidade[]>([]);
-  const [unidadeSel, setUnidadeSel] = useState<string>("");
+  const [unidadeSel, setUnidadeSelState] = useState<string>(() => lerUnidadeSalva());
+  const setUnidadeSel = (v: string | ((atual: string) => string)) => {
+    setUnidadeSelState((atual) => {
+      const novo = typeof v === "function" ? v(atual) : v;
+      salvarUnidade(novo);
+      return novo;
+    });
+  };
 
   const [aba, setAba] = useState<"agenda" | "fluxo" | "clientes" | "cadastros">("agenda");
   const [focoCliente, setFocoCliente] = useState<string | null>(null);
