@@ -260,7 +260,7 @@ function Financeiro() {
           )}
           {lancamentos.length > 0 && (
             <div style={{ overflowX: "auto" }}>
-              <table className="tabela">
+              <table>
                 <thead>
                   <tr>
                     <th>Vencimento</th>
