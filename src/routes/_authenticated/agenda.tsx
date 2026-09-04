@@ -198,6 +198,7 @@ const VAZIO: FormVisita = {
 };
 
 function Agenda() {
+  const navigate = useNavigate();
   const fnCarregar = useServerFn(carregarAgendaFn);
   const fnVisita = useServerFn(salvarVisita);
   const fnEtapa = useServerFn(moverEtapa);
