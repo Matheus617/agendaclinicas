@@ -57,6 +57,7 @@ type FormLanc = {
   tipo: "pagar" | "receber";
   conta_id: string;
   paciente_id: string;
+  especialista_id: string;
   descricao: string;
   categoria: string;
   valor: string;
@@ -70,6 +71,7 @@ const formVazio = (tipo: "pagar" | "receber"): FormLanc => ({
   tipo,
   conta_id: "",
   paciente_id: "",
+  especialista_id: "",
   descricao: "",
   categoria: "",
   valor: "",
@@ -161,6 +163,7 @@ function Financeiro() {
   const nomeConta = (l: Lancamento) => {
     if (l.conta_id) return dados?.contas.find((c) => c.id === l.conta_id)?.nome ?? "—";
     if (l.paciente_id) return dados?.pacientes.find((p) => p.id === l.paciente_id)?.nome ?? "—";
+    if (l.especialista_id) return dados?.especialistas.find((e) => e.id === l.especialista_id)?.nome ?? "—";
     return "—";
   };
 
@@ -175,6 +178,7 @@ function Financeiro() {
           tipo: form.tipo,
           conta_id: form.conta_id || null,
           paciente_id: form.paciente_id || null,
+          especialista_id: form.especialista_id || null,
           descricao: form.descricao,
           categoria: form.categoria || null,
           valor: Number(String(form.valor).replace(",", ".")) || 0,
@@ -227,6 +231,14 @@ function Financeiro() {
             Novo lançamento
           </button>
         </div>
+      </div>
+
+      <div className="filtros" style={{ marginBottom: 14 }}>
+        <Link to="/agenda" className="chip">Agenda do dia</Link>
+        <Link to="/agenda" className="chip">Fluxo de atendimento</Link>
+        <Link to="/agenda" className="chip">Portfólio de clientes</Link>
+        <Link to="/agenda" className="chip">Cadastros</Link>
+        <span className="chip ativo">Financeiro</span>
       </div>
 
       {erro && <div className="aviso erro">{erro}</div>}
@@ -306,6 +318,7 @@ function Financeiro() {
                               tipo: l.tipo,
                               conta_id: l.conta_id ?? "",
                               paciente_id: l.paciente_id ?? "",
+                              especialista_id: l.especialista_id ?? "",
                               descricao: l.descricao,
                               categoria: l.categoria ?? "",
                               valor: String(l.valor),
@@ -437,6 +450,15 @@ function Financeiro() {
                   <option value="">—</option>
                   {(dados?.pacientes ?? []).map((p) => (
                     <option key={p.id} value={p.id}>{p.nome}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Especialista
+                <select value={form.especialista_id} onChange={(e) => setForm({ ...form, especialista_id: e.target.value })}>
+                  <option value="">—</option>
+                  {(dados?.especialistas ?? []).map((e) => (
+                    <option key={e.id} value={e.id}>{e.nome}</option>
                   ))}
                 </select>
               </label>

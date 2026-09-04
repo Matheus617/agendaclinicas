@@ -10,7 +10,7 @@ export const carregarFinanceiro = createServerFn({ method: "GET" })
     const email = (context.claims.email as string) || "";
     const unidadeId = await resolverUnidade(context.supabase, context.userId, email, data.unidadeId);
 
-    const [contas, lancamentos, pacientes] = await Promise.all([
+    const [contas, lancamentos, pacientes, especialistas] = await Promise.all([
       context.supabase
         .from("financeiro_contas")
         .select("id, nome, tipo, documento, contato, observacoes, ativo")
@@ -19,7 +19,7 @@ export const carregarFinanceiro = createServerFn({ method: "GET" })
       context.supabase
         .from("financeiro_lancamentos")
         .select(
-          "id, tipo, conta_id, paciente_id, descricao, categoria, valor, vencimento, status, pago_em, forma_pagamento, observacoes",
+          "id, tipo, conta_id, paciente_id, especialista_id, descricao, categoria, valor, vencimento, status, pago_em, forma_pagamento, observacoes",
         )
         .eq("unidade_id", unidadeId)
         .gte("vencimento", data.de)
@@ -30,11 +30,17 @@ export const carregarFinanceiro = createServerFn({ method: "GET" })
         .select("id, nome")
         .eq("unidade_id", unidadeId)
         .order("nome"),
+      context.supabase
+        .from("especialistas")
+        .select("id, nome")
+        .eq("unidade_id", unidadeId)
+        .order("nome"),
     ]);
 
     if (contas.error) throw new Error(contas.error.message);
     if (lancamentos.error) throw new Error(lancamentos.error.message);
     if (pacientes.error) throw new Error(pacientes.error.message);
+    if (especialistas.error) throw new Error(especialistas.error.message);
 
     return {
       unidadeId,
@@ -44,6 +50,7 @@ export const carregarFinanceiro = createServerFn({ method: "GET" })
         valor: Number(l.valor ?? 0),
       })) as Lancamento[],
       pacientes: (pacientes.data || []) as { id: string; nome: string }[],
+      especialistas: (especialistas.data || []) as { id: string; nome: string }[],
     };
   });
 
@@ -88,6 +95,7 @@ export const salvarLancamento = createServerFn({ method: "POST" })
       tipo: "pagar" | "receber";
       conta_id?: string | null;
       paciente_id?: string | null;
+      especialista_id?: string | null;
       descricao: string;
       categoria?: string | null;
       valor: number;
@@ -111,6 +119,7 @@ export const salvarLancamento = createServerFn({ method: "POST" })
       tipo: data.tipo,
       conta_id: data.conta_id || null,
       paciente_id: data.paciente_id || null,
+      especialista_id: data.especialista_id || null,
       descricao,
       categoria: data.categoria || null,
       valor: Number(data.valor) || 0,

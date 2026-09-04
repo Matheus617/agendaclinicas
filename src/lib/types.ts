@@ -265,6 +265,7 @@ export type Lancamento = {
   tipo: "pagar" | "receber";
   conta_id: string | null;
   paciente_id: string | null;
+  especialista_id?: string | null;
   descricao: string;
   categoria: string | null;
   valor: number;
@@ -280,4 +281,5 @@ export type DadosFinanceiro = {
   contas: ContaFinanceira[];
   lancamentos: Lancamento[];
   pacientes: { id: string; nome: string }[];
+  especialistas: { id: string; nome: string }[];
 };
