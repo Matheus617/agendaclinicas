@@ -1989,10 +1989,10 @@ function Cadastros({
 
       <CadastroAnamneses dados={dados} onModelo={onModelo} onPergunta={onPergunta} onExcluir={onExcluir} />
 
-      <div className="grid-2">
+      <div style={{ display: "flex", flexDirection: "column", gap: 14, margin: "14px 0" }}>
         <div className="painel">
           <h3>Serviços</h3>
-          <div className="form-linha" style={{ gridTemplateColumns: "1fr 1fr 90px 100px auto" }}>
+          <div className="form-linha" style={{ gridTemplateColumns: "1fr 1fr 110px 140px auto" }}>
             <div className="campo"><label>Nome</label><input className="entrada" value={serv.nome} onChange={(e) => setServ({ ...serv, nome: e.target.value })} /></div>
             <div className="campo">
               <label>Especialidade</label>
@@ -2037,7 +2037,7 @@ function Cadastros({
 
         <div className="painel">
           <h3>Produtos</h3>
-          <div className="form-linha" style={{ gridTemplateColumns: "1fr 110px 110px auto" }}>
+          <div className="form-linha" style={{ gridTemplateColumns: "1fr 160px 140px auto" }}>
             <div className="campo"><label>Nome</label><input className="entrada" value={prod.nome} onChange={(e) => setProd({ ...prod, nome: e.target.value })} /></div>
             <div className="campo"><label>Valor (R$)</label><input className="entrada" inputMode="decimal" value={prod.valor} onChange={(e) => setProd({ ...prod, valor: e.target.value })} /></div>
             <div className="campo"><label>Comissão %</label><input className="entrada" inputMode="decimal" value={prod.comissao_pct} onChange={(e) => setProd({ ...prod, comissao_pct: e.target.value })} /></div>
