@@ -555,6 +555,7 @@ function Agenda() {
           <Link to="/dashboard" className="btn btn-fantasma">Painel</Link>
           <BotaoTema />
           <button className="btn btn-primario" onClick={() => abrirNova({})}>Nova visita</button>
+          <button className="btn btn-fantasma" onClick={sair}>Sair</button>
         </div>
       </div>
 
