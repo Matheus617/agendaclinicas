@@ -253,6 +253,7 @@ function Financeiro() {
           <button className="btn btn-primario" onClick={() => setForm(formVazio("receber"))}>
             Novo lançamento
           </button>
+          <button className="btn btn-fantasma" onClick={sair}>Sair</button>
         </div>
       </div>
 
