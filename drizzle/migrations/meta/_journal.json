@@ -8,6 +8,13 @@
       "when": 1788528767490,
       "tag": "0000_create_financeiro",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1788529403606,
+      "tag": "0001_add_especialista_lancamentos",
+      "breakpoints": true
     }
   ]
 }
