@@ -84,6 +84,7 @@ const formVazio = (tipo: "pagar" | "receber"): FormLanc => ({
 });
 
 function Financeiro() {
+  const navigate = useNavigate();
   const fnCarregar = useServerFn(carregarFinanceiro);
   const fnConta = useServerFn(salvarContaFinanceira);
   const fnLanc = useServerFn(salvarLancamento);
