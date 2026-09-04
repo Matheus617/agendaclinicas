@@ -27,6 +27,7 @@ import { NovoCliente } from "@/components/NovoCliente";
 import { exportarProntuarioPdf } from "@/lib/pdfCliente";
 import { exportarAgendaExcel } from "@/lib/exportarAgenda";
 import { meuContexto, listarUnidades } from "@/lib/conta.functions";
+import { lerUnidadeSalva, salvarUnidade } from "@/lib/unidadeSelecionada";
 import type { Contexto, Unidade } from "@/lib/types";
 import {
   ETAPAS,
