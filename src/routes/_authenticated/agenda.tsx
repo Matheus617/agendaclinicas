@@ -549,7 +549,9 @@ function Agenda() {
                   : "Cadastros"}
           </button>
         ))}
+        <Link to="/financeiro" className="chip">💰 Financeiro</Link>
       </div>
+
 
       {aba === "agenda" && (
         <div className="painel">
