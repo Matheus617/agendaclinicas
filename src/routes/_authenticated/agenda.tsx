@@ -23,7 +23,6 @@ import {
   abrirArquivoCliente,
   removerArquivoCliente,
 } from "@/lib/agenda.functions";
-import { supabase } from "@/integrations/supabase/client";
 import { NovoCliente } from "@/components/NovoCliente";
 import { exportarProntuarioPdf } from "@/lib/pdfCliente";
 import { exportarAgendaExcel } from "@/lib/exportarAgenda";
