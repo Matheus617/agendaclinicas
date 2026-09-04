@@ -180,6 +180,11 @@ function Financeiro() {
     return "—";
   };
 
+  async function sair() {
+    await supabase.auth.signOut();
+    navigate({ to: "/", replace: true });
+  }
+
   async function salvar() {
     if (!form) return;
     setSalvando(true);
