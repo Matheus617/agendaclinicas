@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import {
   carregarAgendaFn,
   confirmarPagamento,
@@ -22,7 +23,6 @@ import {
   abrirArquivoCliente,
   removerArquivoCliente,
 } from "@/lib/agenda.functions";
-import { supabase } from "@/integrations/supabase/client";
 import { NovoCliente } from "@/components/NovoCliente";
 import { exportarProntuarioPdf } from "@/lib/pdfCliente";
 import { exportarAgendaExcel } from "@/lib/exportarAgenda";
@@ -198,6 +198,7 @@ const VAZIO: FormVisita = {
 };
 
 function Agenda() {
+  const navigate = useNavigate();
   const fnCarregar = useServerFn(carregarAgendaFn);
   const fnVisita = useServerFn(salvarVisita);
   const fnEtapa = useServerFn(moverEtapa);
@@ -516,6 +517,11 @@ function Agenda() {
     await carregar();
   }
 
+  async function sair() {
+    await supabase.auth.signOut();
+    navigate({ to: "/", replace: true });
+  }
+
   return (
     <div className="container">
       <div className="topbar">
@@ -549,6 +555,7 @@ function Agenda() {
           <Link to="/dashboard" className="btn btn-fantasma">Painel</Link>
           <BotaoTema />
           <button className="btn btn-primario" onClick={() => abrirNova({})}>Nova visita</button>
+          <button className="btn btn-fantasma" onClick={sair}>Sair</button>
         </div>
       </div>
 

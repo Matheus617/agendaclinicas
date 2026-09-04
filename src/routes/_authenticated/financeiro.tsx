@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import {
   carregarFinanceiro,
   definirStatusLancamento,
@@ -83,6 +84,7 @@ const formVazio = (tipo: "pagar" | "receber"): FormLanc => ({
 });
 
 function Financeiro() {
+  const navigate = useNavigate();
   const fnCarregar = useServerFn(carregarFinanceiro);
   const fnConta = useServerFn(salvarContaFinanceira);
   const fnLanc = useServerFn(salvarLancamento);
@@ -178,6 +180,11 @@ function Financeiro() {
     return "—";
   };
 
+  async function sair() {
+    await supabase.auth.signOut();
+    navigate({ to: "/", replace: true });
+  }
+
   async function salvar() {
     if (!form) return;
     setSalvando(true);
@@ -246,6 +253,7 @@ function Financeiro() {
           <button className="btn btn-primario" onClick={() => setForm(formVazio("receber"))}>
             Novo lançamento
           </button>
+          <button className="btn btn-fantasma" onClick={sair}>Sair</button>
         </div>
       </div>
 
