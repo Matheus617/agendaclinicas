@@ -249,3 +249,35 @@ export type RelatorioSessao = {
   texto: string;
   created_at: string | null;
 };
+
+export type ContaFinanceira = {
+  id: string;
+  nome: string;
+  tipo: string;
+  documento: string | null;
+  contato: string | null;
+  observacoes: string | null;
+  ativo: boolean;
+};
+
+export type Lancamento = {
+  id: string;
+  tipo: "pagar" | "receber";
+  conta_id: string | null;
+  paciente_id: string | null;
+  descricao: string;
+  categoria: string | null;
+  valor: number;
+  vencimento: string;
+  status: "aberto" | "pago" | "cancelado";
+  pago_em: string | null;
+  forma_pagamento: string | null;
+  observacoes: string | null;
+};
+
+export type DadosFinanceiro = {
+  unidadeId: string;
+  contas: ContaFinanceira[];
+  lancamentos: Lancamento[];
+  pacientes: { id: string; nome: string }[];
+};
