@@ -508,7 +508,12 @@ function Agenda() {
     <div className="container">
       <div className="topbar">
         <div>
-          <div className="logo"><span className="bola" /> Agenda da clínica</div>
+          <div className="logo">
+            <span className="bola" />{" "}
+            {(ctx?.papel === "master"
+              ? unidades.find((u) => u.id === unidadeSel)?.nome
+              : ctx?.unidade?.nome) ?? "Agenda da clínica"}
+          </div>
           <div className="subtitulo">
             {ctx?.papel === "master"
               ? `Administração geral · ${unidades.find((u) => u.id === unidadeSel)?.nome ?? "selecione a unidade"}`

@@ -213,7 +213,12 @@ function Financeiro() {
     <div className="container">
       <div className="topbar">
         <div>
-          <div className="logo"><span className="bola" /> Financeiro da clínica</div>
+          <div className="logo">
+            <span className="bola" />{" "}
+            {(ctx?.papel === "master"
+              ? unidades.find((u) => u.id === unidadeSel)?.nome
+              : ctx?.unidade?.nome) ?? "Financeiro da clínica"}
+          </div>
           <div className="subtitulo">Contas a pagar e a receber, pagamentos e saldo do período</div>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
