@@ -531,7 +531,7 @@ function Dashboard() {
         )}
       </div>
 
-      {ctx?.papel === "master" && <PainelUnidades aoMudar={carregarContexto} />}
+      {ctx?.papel === "master" && !unidadeSel && <PainelUnidades aoMudar={carregarContexto} />}
     </div>
   );
 }
