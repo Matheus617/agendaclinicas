@@ -517,6 +517,11 @@ function Agenda() {
     await carregar();
   }
 
+  async function sair() {
+    await supabase.auth.signOut();
+    navigate({ to: "/", replace: true });
+  }
+
   return (
     <div className="container">
       <div className="topbar">
