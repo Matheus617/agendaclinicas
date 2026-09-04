@@ -9,6 +9,7 @@ import {
   salvarLancamento,
 } from "@/lib/financeiro.functions";
 import { meuContexto, listarUnidades } from "@/lib/conta.functions";
+import { lerUnidadeSalva, salvarUnidade } from "@/lib/unidadeSelecionada";
 import { BotaoTema } from "@/components/BotaoTema";
 import { FORMAS_PAGAMENTO } from "@/lib/types";
 import type { Contexto, DadosFinanceiro, Lancamento, Unidade } from "@/lib/types";
@@ -92,7 +93,14 @@ function Financeiro() {
 
   const [ctx, setCtx] = useState<Contexto | null>(null);
   const [unidades, setUnidades] = useState<Unidade[]>([]);
-  const [unidadeSel, setUnidadeSel] = useState("");
+  const [unidadeSel, setUnidadeSelState] = useState(() => lerUnidadeSalva());
+  const setUnidadeSel = (v: string | ((atual: string) => string)) => {
+    setUnidadeSelState((atual) => {
+      const novo = typeof v === "function" ? v(atual) : v;
+      salvarUnidade(novo);
+      return novo;
+    });
+  };
 
   const [de, setDe] = useState(primeiroDiaMes(hojeIso()));
   const [ate, setAte] = useState(ultimoDiaMes(hojeIso()));
@@ -130,7 +138,10 @@ function Financeiro() {
         if (c.papel === "master") {
           const us = await fnUnidades();
           setUnidades(us);
-          if (us[0]) setUnidadeSel((atual) => atual || us[0].id);
+          if (us[0])
+            setUnidadeSel((atual) =>
+              us.some((u) => u.id === atual) ? atual : us[0].id,
+            );
         }
       } catch {
         /* silencioso */
