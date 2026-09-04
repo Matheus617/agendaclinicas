@@ -270,7 +270,11 @@ function Agenda() {
           const lista = await fnUnidades();
           const aprovadas = lista.filter((u) => u.status === "aprovada");
           setUnidades(aprovadas);
-          setUnidadeSel((atual) => atual || c.unidade?.id || aprovadas[0]?.id || "");
+          setUnidadeSel((atual) =>
+            aprovadas.some((u) => u.id === atual)
+              ? atual
+              : c.unidade?.id || aprovadas[0]?.id || "",
+          );
         }
       } catch {
         setCtx(null);

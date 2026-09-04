@@ -138,7 +138,10 @@ function Financeiro() {
         if (c.papel === "master") {
           const us = await fnUnidades();
           setUnidades(us);
-          if (us[0]) setUnidadeSel((atual) => atual || us[0].id);
+          if (us[0])
+            setUnidadeSel((atual) =>
+              us.some((u) => u.id === atual) ? atual : us[0].id,
+            );
         }
       } catch {
         /* silencioso */
