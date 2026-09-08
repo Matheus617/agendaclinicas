@@ -87,6 +87,21 @@ export const salvarContaFinanceira = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+function somarPeriodo(iso: string, recorrencia: "mensal" | "semanal" | "quinzenal", n: number) {
+  const [a, m, d] = iso.split("-").map(Number);
+  if (!a || !m || !d) return iso;
+  if (recorrencia === "mensal") {
+    const base = new Date(Date.UTC(a, m - 1 + n, 1));
+    const ultimoDia = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + 1, 0)).getUTCDate();
+    base.setUTCDate(Math.min(d, ultimoDia));
+    return base.toISOString().slice(0, 10);
+  }
+  const dias = recorrencia === "semanal" ? 7 : 15;
+  const base = new Date(Date.UTC(a, m - 1, d));
+  base.setUTCDate(base.getUTCDate() + dias * n);
+  return base.toISOString().slice(0, 10);
+}
+
 export const salvarLancamento = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
@@ -104,6 +119,8 @@ export const salvarLancamento = createServerFn({ method: "POST" })
       forma_pagamento?: string | null;
       observacoes?: string | null;
       unidadeId?: string | null;
+      recorrencia?: "nenhuma" | "mensal" | "semanal" | "quinzenal";
+      repeticoes?: number;
     }) => input,
   )
   .handler(async ({ data, context }) => {
@@ -113,8 +130,8 @@ export const salvarLancamento = createServerFn({ method: "POST" })
     if (descricao.length < 2) throw new Error("Informe a descrição do lançamento.");
     if (!data.vencimento) throw new Error("Informe o vencimento.");
     const status = data.status || "aberto";
-    const { error } = await context.supabase.from("financeiro_lancamentos").upsert({
-      id: data.id,
+
+    const base = {
       unidade_id,
       tipo: data.tipo,
       conta_id: data.conta_id || null,
@@ -123,16 +140,27 @@ export const salvarLancamento = createServerFn({ method: "POST" })
       descricao,
       categoria: data.categoria || null,
       valor: Number(data.valor) || 0,
-      vencimento: data.vencimento,
       status,
       pago_em: status === "pago" ? new Date().toISOString() : null,
       forma_pagamento: data.forma_pagamento || null,
       observacoes: data.observacoes || null,
       criado_por: context.userId,
-    });
+    };
+
+    const recorrencia = data.recorrencia && data.recorrencia !== "nenhuma" ? data.recorrencia : null;
+    const total = recorrencia && !data.id ? Math.min(Math.max(Number(data.repeticoes) || 1, 1), 60) : 1;
+
+    const linhas = Array.from({ length: total }, (_, i) => ({
+      ...base,
+      ...(i === 0 && data.id ? { id: data.id } : {}),
+      vencimento: recorrencia ? somarPeriodo(data.vencimento, recorrencia, i) : data.vencimento,
+    }));
+
+    const { error } = await context.supabase.from("financeiro_lancamentos").upsert(linhas);
     if (error) throw new Error(error.message);
-    return { ok: true };
+    return { ok: true, criados: total };
   });
+
 
 export const definirStatusLancamento = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
