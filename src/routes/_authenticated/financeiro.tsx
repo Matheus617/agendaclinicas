@@ -210,6 +210,9 @@ function Financeiro() {
           forma_pagamento: form.forma_pagamento || null,
           observacoes: form.observacoes || null,
           unidadeId: unidadeSel || null,
+          recorrencia: form.recorrencia,
+          repeticoes: Number(form.repeticoes) || 1,
+
         },
       });
       setForm(null);
