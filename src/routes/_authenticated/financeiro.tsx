@@ -67,6 +67,8 @@ type FormLanc = {
   status: "aberto" | "pago" | "cancelado";
   forma_pagamento: string;
   observacoes: string;
+  recorrencia: "nenhuma" | "mensal" | "semanal" | "quinzenal";
+  repeticoes: string;
 };
 
 const formVazio = (tipo: "pagar" | "receber"): FormLanc => ({
@@ -81,7 +83,10 @@ const formVazio = (tipo: "pagar" | "receber"): FormLanc => ({
   status: "aberto",
   forma_pagamento: "",
   observacoes: "",
+  recorrencia: "nenhuma",
+  repeticoes: "12",
 });
+
 
 function Financeiro() {
   const navigate = useNavigate();
