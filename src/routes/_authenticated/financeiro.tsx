@@ -67,6 +67,8 @@ type FormLanc = {
   status: "aberto" | "pago" | "cancelado";
   forma_pagamento: string;
   observacoes: string;
+  recorrencia: "nenhuma" | "mensal" | "semanal" | "quinzenal";
+  repeticoes: string;
 };
 
 const formVazio = (tipo: "pagar" | "receber"): FormLanc => ({
@@ -81,7 +83,10 @@ const formVazio = (tipo: "pagar" | "receber"): FormLanc => ({
   status: "aberto",
   forma_pagamento: "",
   observacoes: "",
+  recorrencia: "nenhuma",
+  repeticoes: "12",
 });
+
 
 function Financeiro() {
   const navigate = useNavigate();
@@ -205,6 +210,9 @@ function Financeiro() {
           forma_pagamento: form.forma_pagamento || null,
           observacoes: form.observacoes || null,
           unidadeId: unidadeSel || null,
+          recorrencia: form.recorrencia,
+          repeticoes: Number(form.repeticoes) || 1,
+
         },
       });
       setForm(null);
@@ -350,6 +358,9 @@ function Financeiro() {
                               status: l.status,
                               forma_pagamento: l.forma_pagamento ?? "",
                               observacoes: l.observacoes ?? "",
+                              recorrencia: "nenhuma",
+                              repeticoes: "12",
+
                             })
                           }
                         >
@@ -503,6 +514,36 @@ function Financeiro() {
                   <option value="cancelado">Cancelado</option>
                 </select>
               </label>
+              {!form.id && (
+                <>
+                  <label>
+                    Repetir
+                    <select
+                      value={form.recorrencia}
+                      onChange={(e) => setForm({ ...form, recorrencia: e.target.value as FormLanc["recorrencia"] })}
+                    >
+                      <option value="nenhuma">Não repetir</option>
+                      <option value="mensal">Todo mês</option>
+                      <option value="quinzenal">A cada 15 dias</option>
+                      <option value="semanal">Toda semana</option>
+                    </select>
+                  </label>
+                  {form.recorrencia !== "nenhuma" && (
+                    <label>
+                      Quantas vezes
+                      <input
+                        className="entrada"
+                        type="number"
+                        min={1}
+                        max={60}
+                        value={form.repeticoes}
+                        onChange={(e) => setForm({ ...form, repeticoes: e.target.value })}
+                      />
+                    </label>
+                  )}
+                </>
+              )}
+
               <label style={{ gridColumn: "1 / -1" }}>
                 Observações
                 <textarea value={form.observacoes} onChange={(e) => setForm({ ...form, observacoes: e.target.value })} />
