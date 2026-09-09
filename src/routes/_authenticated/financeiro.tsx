@@ -355,6 +355,9 @@ function Financeiro() {
                               status: l.status,
                               forma_pagamento: l.forma_pagamento ?? "",
                               observacoes: l.observacoes ?? "",
+                              recorrencia: "nenhuma",
+                              repeticoes: "12",
+
                             })
                           }
                         >
