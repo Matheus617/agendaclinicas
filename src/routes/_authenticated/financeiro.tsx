@@ -514,6 +514,36 @@ function Financeiro() {
                   <option value="cancelado">Cancelado</option>
                 </select>
               </label>
+              {!form.id && (
+                <>
+                  <label>
+                    Repetir
+                    <select
+                      value={form.recorrencia}
+                      onChange={(e) => setForm({ ...form, recorrencia: e.target.value as FormLanc["recorrencia"] })}
+                    >
+                      <option value="nenhuma">Não repetir</option>
+                      <option value="mensal">Todo mês</option>
+                      <option value="quinzenal">A cada 15 dias</option>
+                      <option value="semanal">Toda semana</option>
+                    </select>
+                  </label>
+                  {form.recorrencia !== "nenhuma" && (
+                    <label>
+                      Quantas vezes
+                      <input
+                        className="entrada"
+                        type="number"
+                        min={1}
+                        max={60}
+                        value={form.repeticoes}
+                        onChange={(e) => setForm({ ...form, repeticoes: e.target.value })}
+                      />
+                    </label>
+                  )}
+                </>
+              )}
+
               <label style={{ gridColumn: "1 / -1" }}>
                 Observações
                 <textarea value={form.observacoes} onChange={(e) => setForm({ ...form, observacoes: e.target.value })} />
