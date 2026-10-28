@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolverUnidade } from "./agenda.server";
+import { todasLinhas } from "./paginar";
 import type { ContaFinanceira, DadosFinanceiro, Lancamento } from "./types";
 
 export const carregarFinanceiro = createServerFn({ method: "GET" })
@@ -16,20 +17,28 @@ export const carregarFinanceiro = createServerFn({ method: "GET" })
         .select("id, nome, tipo, documento, contato, observacoes, ativo")
         .eq("unidade_id", unidadeId)
         .order("nome"),
-      context.supabase
-        .from("financeiro_lancamentos")
-        .select(
-          "id, tipo, conta_id, paciente_id, especialista_id, descricao, categoria, valor, vencimento, status, pago_em, forma_pagamento, observacoes",
-        )
-        .eq("unidade_id", unidadeId)
-        .gte("vencimento", data.de)
-        .lte("vencimento", data.ate)
-        .order("vencimento"),
-      context.supabase
-        .from("pacientes")
-        .select("id, nome")
-        .eq("unidade_id", unidadeId)
-        .order("nome"),
+      todasLinhas((a, b) =>
+        context.supabase
+          .from("financeiro_lancamentos")
+          .select(
+            "id, tipo, conta_id, paciente_id, especialista_id, descricao, categoria, valor, vencimento, status, pago_em, forma_pagamento, observacoes",
+          )
+          .eq("unidade_id", unidadeId)
+          .gte("vencimento", data.de)
+          .lte("vencimento", data.ate)
+          .order("vencimento")
+          .order("id")
+          .range(a, b),
+      ),
+      todasLinhas((a, b) =>
+        context.supabase
+          .from("pacientes")
+          .select("id, nome")
+          .eq("unidade_id", unidadeId)
+          .order("nome")
+          .order("id")
+          .range(a, b),
+      ),
       context.supabase
         .from("especialistas")
         .select("id, nome")

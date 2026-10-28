@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { carregarContexto } from "./conta.server";
+import { todasLinhas } from "./paginar";
 import type {
   AgendaDados,
   ArquivoCliente,
@@ -62,13 +63,17 @@ export async function carregarAgenda(
       )
       .eq("unidade_id", unidadeId)
       .order("nome"),
-    supabase
-      .from("pacientes")
-      .select(
-        "id, nome, telefone, email, idade, data_nascimento, observacoes, plano_pagamento, sessoes_contratadas, valor_plano",
-      )
-      .eq("unidade_id", unidadeId)
-      .order("nome"),
+    todasLinhas((a, b) =>
+      supabase
+        .from("pacientes")
+        .select(
+          "id, nome, telefone, email, idade, data_nascimento, observacoes, plano_pagamento, sessoes_contratadas, valor_plano",
+        )
+        .eq("unidade_id", unidadeId)
+        .order("nome")
+        .order("id")
+        .range(a, b),
+    ),
     supabase
       .from("visitas")
       .select(
