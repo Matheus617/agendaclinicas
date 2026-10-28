@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolverUnidade } from "./agenda.server";
+import { todasLinhas } from "./paginar";
 import type { ContaFinanceira, DadosFinanceiro, Lancamento } from "./types";
 
 export const carregarFinanceiro = createServerFn({ method: "GET" })
