@@ -20,6 +20,7 @@ import { carregarPainel } from "@/lib/painel.functions";
 import { meuContexto, registrarUnidade, listarUnidades } from "@/lib/conta.functions";
 import { PainelUnidades } from "@/components/PainelUnidades";
 import { BotaoTema } from "@/components/BotaoTema";
+import { Ajuda } from "@/components/Ajuda";
 import type { Contexto, Unidade } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -308,6 +309,7 @@ function Dashboard() {
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           {ctx?.papel === "master" && (
             <select
+              data-tour="seletor-unidade"
               value={unidadeSel}
               onChange={(e) => setUnidadeSel(e.target.value)}
               style={{ maxWidth: 220 }}
@@ -320,7 +322,7 @@ function Dashboard() {
                 ))}
             </select>
           )}
-          <Link to="/agenda" className="btn btn-primario">Agenda interna</Link>
+          <Link to="/agenda" className="btn btn-primario" data-tour="ir-agenda">Agenda interna</Link>
           <span className="status-sync">
             {carregando ? "Atualizando..." : ultimaSync ? `Atualizado às ${ultimaSync}` : ""}
           </span>
@@ -328,11 +330,12 @@ function Dashboard() {
             {carregando ? "..." : "Atualizar"}
           </button>
           <BotaoTema />
+          <Ajuda papel={ctx?.papel} />
           <button className="btn btn-fantasma" onClick={sair}>Sair</button>
         </div>
       </div>
 
-      <div className="resumo-hoje">
+      <div className="resumo-hoje" data-tour="painel-resumo">
         <div className="resumo-item">
           <span className="resumo-num">{visitasHoje}</span>
           <span className="resumo-txt">visita(s) programada(s) hoje</span>
@@ -355,7 +358,7 @@ function Dashboard() {
         </button>
       </div>
 
-      <div className="filtros">
+      <div className="filtros" data-tour="painel-filtros">
         {filtros.map((f) => (
           <button key={f.chave} className={`chip ${periodo === f.chave ? "ativo" : ""}`} onClick={() => setPeriodo(f.chave)}>
             {f.rotulo}

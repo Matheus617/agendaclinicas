@@ -69,7 +69,7 @@ export function PainelUnidades({ aoMudar }: { aoMudar: () => void }) {
   }
 
   return (
-    <div className="painel">
+    <div className="painel" data-tour="painel-unidades">
       <h3>Unidades cadastradas</h3>
       {erro && <div className="aviso erro">{erro}</div>}
       {aviso && <div className="aviso">{aviso}</div>}

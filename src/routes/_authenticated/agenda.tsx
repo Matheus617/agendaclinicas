@@ -43,6 +43,7 @@ import {
   type Visita,
 } from "@/lib/types";
 import { BotaoTema } from "@/components/BotaoTema";
+import { Ajuda } from "@/components/Ajuda";
 
 export const Route = createFileRoute("/_authenticated/agenda")({
   head: () => ({
@@ -233,6 +234,11 @@ function Agenda() {
   };
 
   const [aba, setAba] = useState<"agenda" | "fluxo" | "clientes" | "cadastros">("agenda");
+  useEffect(() => {
+    const f = (e: Event) => setAba((e as CustomEvent).detail);
+    window.addEventListener("tour-aba", f);
+    return () => window.removeEventListener("tour-aba", f);
+  }, []);
   const [focoCliente, setFocoCliente] = useState<string | null>(null);
   const [dia, setDia] = useState(hojeIso());
   const [dataExport, setDataExport] = useState(() => somarDias(hojeIso(), 1));
@@ -554,16 +560,17 @@ function Agenda() {
           )}
           <Link to="/dashboard" className="btn btn-fantasma">Painel</Link>
           <BotaoTema />
-          <button className="btn btn-primario" onClick={() => abrirNova({})}>Nova visita</button>
+          <button className="btn btn-primario" data-tour="nova-visita" onClick={() => abrirNova({})}>Nova visita</button>
+          <Ajuda papel={ctx?.papel} />
           <button className="btn btn-fantasma" onClick={sair}>Sair</button>
         </div>
       </div>
 
       {erro && <div className="aviso erro">{erro}</div>}
 
-      <div className="filtros" style={{ marginBottom: 14 }}>
+      <div className="filtros" style={{ marginBottom: 14 }} data-tour="menu-abas">
         {(["agenda", "fluxo", "clientes", "cadastros"] as const).map((a) => (
-          <button key={a} className={`chip ${aba === a ? "ativo" : ""}`} onClick={() => setAba(a)}>
+          <button key={a} data-tour={`aba-${a}`} className={`chip ${aba === a ? "ativo" : ""}`} onClick={() => setAba(a)}>
             {a === "agenda"
               ? "Agenda do dia"
               : a === "fluxo"
@@ -573,18 +580,18 @@ function Agenda() {
                   : "Cadastros"}
           </button>
         ))}
-        <Link to="/financeiro" className="chip">Financeiro</Link>
+        <Link to="/financeiro" className="chip" data-tour="ir-financeiro">Financeiro</Link>
       </div>
 
 
       {aba === "agenda" && (
         <div className="painel">
-          <div className="agenda-nav">
+          <div className="agenda-nav" data-tour="agenda-nav">
             <button className="btn" onClick={() => setDia(somarDias(dia, -1))}>←</button>
             <button className="btn" onClick={() => setDia(hojeIso())}>Hoje</button>
             <button className="btn" onClick={() => setDia(somarDias(dia, 1))}>→</button>
             <input className="entrada" type="date" value={dia} onChange={(e) => setDia(e.target.value)} style={{ width: 170 }} />
-            <span className="grupo-export">
+            <span className="grupo-export" data-tour="agenda-export">
               <label className="rotulo-mini">Exportar</label>
               <input
                 className="entrada"
