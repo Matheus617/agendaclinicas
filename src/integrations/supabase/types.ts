@@ -502,6 +502,36 @@ export type Database = {
           },
         ]
       }
+      onboarding_progresso: {
+        Row: {
+          concluido_em: string | null
+          etapa: number
+          iniciado_em: string | null
+          pulado_em: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          concluido_em?: string | null
+          etapa?: number
+          iniciado_em?: string | null
+          pulado_em?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          concluido_em?: string | null
+          etapa?: number
+          iniciado_em?: string | null
+          pulado_em?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       paciente_arquivos: {
         Row: {
           caminho: string
