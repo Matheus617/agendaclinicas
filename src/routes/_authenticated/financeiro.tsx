@@ -12,6 +12,7 @@ import {
 import { meuContexto, listarUnidades } from "@/lib/conta.functions";
 import { lerUnidadeSalva, salvarUnidade } from "@/lib/unidadeSelecionada";
 import { BotaoTema } from "@/components/BotaoTema";
+import { Ajuda } from "@/components/Ajuda";
 import { FORMAS_PAGAMENTO } from "@/lib/types";
 import type { Contexto, DadosFinanceiro, Lancamento, Unidade } from "@/lib/types";
 
@@ -258,9 +259,10 @@ function Financeiro() {
           <Link to="/agenda" className="btn btn-fantasma">Agenda</Link>
           <Link to="/dashboard" className="btn btn-fantasma">Painel</Link>
           <BotaoTema />
-          <button className="btn btn-primario" onClick={() => setForm(formVazio("receber"))}>
+          <button className="btn btn-primario" data-tour="novo-lancamento" onClick={() => setForm(formVazio("receber"))}>
             Novo lançamento
           </button>
+          <Ajuda papel={ctx?.papel} />
           <button className="btn btn-fantasma" onClick={sair}>Sair</button>
         </div>
       </div>
@@ -276,7 +278,7 @@ function Financeiro() {
       {erro && <div className="aviso erro">{erro}</div>}
 
       <div className="painel" style={{ marginBottom: 14 }}>
-        <div className="agenda-nav" style={{ flexWrap: "wrap" }}>
+        <div className="agenda-nav" style={{ flexWrap: "wrap" }} data-tour="fin-periodo">
           <span className="rotulo-mini">Período</span>
           <input className="entrada" type="date" value={de} onChange={(e) => setDe(e.target.value)} style={{ width: 170 }} />
           <input className="entrada" type="date" value={ate} onChange={(e) => setAte(e.target.value)} style={{ width: 170 }} />
