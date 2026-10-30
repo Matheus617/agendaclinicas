@@ -3,8 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { meuContexto } from "@/lib/conta.functions";
 import type { Contexto } from "@/lib/types";
-import { ARTIGOS, CATEGORIAS, artigosPara, pesquisar, type Artigo } from "@/lib/ajuda/manual";
-import { Ajuda, iniciarTutorial } from "@/components/Ajuda";
+import { ARTIGOS, CATEGORIAS, artigosPara, pesquisar, trilhaDoArtigo, type Artigo } from "@/lib/ajuda/manual";
+import { Ajuda, iniciarTrilha } from "@/components/Ajuda";
 import { BotaoTema } from "@/components/BotaoTema";
 
 export const Route = createFileRoute("/_authenticated/ajuda")({
@@ -64,14 +64,14 @@ function CentralAjuda() {
           <Link to="/dashboard" className="btn btn-fantasma">Painel</Link>
           <Link to="/agenda" className="btn btn-fantasma">Agenda</Link>
           <BotaoTema />
-          <button className="btn btn-primario" onClick={() => void iniciarTutorial(undefined, ctx?.papel)}>
+          <button className="btn btn-primario" data-tour="ajuda-iniciar" onClick={() => void iniciarTrilha("principal")}>
             Iniciar tutorial
           </button>
           <Ajuda papel={ctx?.papel} />
         </div>
       </div>
 
-      <div className="ajuda-busca">
+      <div className="ajuda-busca" data-tour="ajuda-busca">
         <input
           className="entrada"
           type="search"
@@ -97,10 +97,11 @@ function CentralAjuda() {
         </div>
       ) : (
         <div className="ajuda-grade">
-          <nav className="painel ajuda-cats" aria-label="Categorias">
+          <nav className="painel ajuda-cats" aria-label="Categorias" data-tour="ajuda-cats">
             {categorias.map((c) => (
               <button
                 key={c}
+                data-tour={`ajuda-cat-${c}`}
                 className={`ajuda-cat ${c === categoria ? "ativo" : ""}`}
                 onClick={() => {
                   setCategoria(c);
@@ -134,7 +135,7 @@ function CentralAjuda() {
 
 function CartaoArtigo({ a, onAbrir }: { a: Artigo; onAbrir: (id: string) => void }) {
   return (
-    <button className="ajuda-item" onClick={() => onAbrir(a.id)}>
+    <button className="ajuda-item" data-tour={`ajuda-item-${a.id}`} onClick={() => onAbrir(a.id)}>
       <span className="ajuda-item-cat">{a.categoria}</span>
       <strong>{a.titulo}</strong>
       <span>{a.descricao}</span>
@@ -154,19 +155,19 @@ function ArtigoView({ a, papel, onAbrir }: { a: Artigo; papel: Contexto["papel"]
       <p>{a.quando}</p>
 
       <h4>Passo a passo</h4>
-      <ol className="ajuda-passos">
+      <ol className="ajuda-passos" data-tour="ajuda-passos">
         {a.passos.map((p, i) => (
           <li key={i}><span>{i + 1}</span>{p}</li>
         ))}
       </ol>
 
-      {a.etapaTour && (
+      {trilhaDoArtigo(a) && (
         <div className="ajuda-visual">
           <div>
             <strong>Referência visual</strong>
-            <p>Veja exatamente onde fica esta função na tela, com o destaque do tutorial.</p>
+            <p>O sistema leva você até a função e mostra, passo a passo, cada botão e campo na tela real.</p>
           </div>
-          <button className="btn btn-primario" onClick={() => void iniciarTutorial(a.etapaTour, papel)}>
+          <button className="btn btn-primario" data-tour="ajuda-mostrar" onClick={() => void iniciarTrilha(trilhaDoArtigo(a)!)}>
             Mostrar na tela
           </button>
         </div>

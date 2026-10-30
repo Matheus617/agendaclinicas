@@ -21,3 +21,13 @@ describe("manual", () => {
     for (const e of etapasPara("master")) if (e.artigo) expect(ARTIGOS.some((a) => a.id === e.artigo)).toBe(true);
   });
 });
+
+describe("trilhas do manual", () => {
+  it("artigos de cliente e anamnese têm passo a passo guiado de várias etapas", async () => {
+    const { trilhaDoArtigo } = await import("./manual");
+    for (const id of ["clientes-cadastrar", "clientes-anamnese"]) {
+      const a = ARTIGOS.find((x) => x.id === id)!;
+      expect(etapasPara("unidade", trilhaDoArtigo(a)!).length).toBeGreaterThan(2);
+    }
+  });
+});
