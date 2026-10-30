@@ -903,7 +903,7 @@ function Agenda() {
 
       {form && dados && (
         <div className="modal-fundo" onClick={() => setForm(null)}>
-          <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvarForm}>
+          <form className="modal" data-tour="modal-visita" onClick={(e) => e.stopPropagation()} onSubmit={salvarForm}>
             <h3>{form.id ? "Editar visita" : "Nova visita"}</h3>
 
             <div className="campo">
@@ -1317,7 +1317,7 @@ function Agenda() {
                 </button>
               )}
               <button type="button" className="btn btn-fantasma" onClick={() => setForm(null)}>Cancelar</button>
-              <button type="submit" className="btn btn-primario" disabled={salvando}>
+              <button type="submit" className="btn btn-primario" data-tour="salvar-visita" disabled={salvando}>
                 {salvando ? "Salvando…" : "Salvar visita"}
               </button>
             </div>
@@ -1581,6 +1581,7 @@ function Clientes({
       <div className="painel">
         <h3>Clientes</h3>
         <input
+          data-tour="clientes-busca"
           className="entrada"
           placeholder="Buscar por nome ou telefone"
           value={busca}
@@ -1593,10 +1594,11 @@ function Clientes({
             onAbrirExistente={(id) => { setSelId(id); setForm(null); }}
           />
         </div>
-        <div className="lista" style={{ marginTop: 10 }}>
-          {lista.map((p) => (
+        <div className="lista" style={{ marginTop: 10 }} data-tour="clientes-lista">
+          {lista.map((p, i) => (
             <button
               key={p.id}
+              data-tour={i === 0 ? "cliente-primeiro" : undefined}
               className={`fonte-item ${p.id === selId ? "ativo" : ""}`}
               style={{ width: "100%", textAlign: "left", cursor: "pointer" }}
               onClick={() => { setSelId(p.id); setForm(null); }}
@@ -1615,7 +1617,7 @@ function Clientes({
 
       {cliente && (
         <div style={{ display: "grid", gap: 14 }}>
-          <div className="painel">
+          <div className="painel" data-tour="cliente-ficha">
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               <div>
                 <h3 style={{ margin: 0 }}>{cliente.nome}</h3>
@@ -1703,7 +1705,7 @@ function Clientes({
             onExcluir={onExcluir}
           />
 
-          <div className="painel">
+          <div className="painel" data-tour="cliente-historico">
             <h3>Histórico de visitas</h3>
             <div className="lista">
               {historico.map((v) => (
@@ -2318,7 +2320,7 @@ function PainelAnamnese({
   const porModelo = modelosAtivos.filter((m) => vinculados.includes(m.id));
 
   return (
-    <div className="painel">
+    <div className="painel" data-tour="painel-anamnese">
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <h3 style={{ margin: 0 }}>Anamnese</h3>
         <span className="subtitulo">
@@ -2326,7 +2328,7 @@ function PainelAnamnese({
             ? `${porModelo.map((m) => m.nome).join(", ")} · ${preenchidas} de ${perguntas.length} respondidas`
             : "nenhuma anamnese aplicada a este cliente"}
         </span>
-        <button className="btn btn-fantasma" style={{ marginLeft: "auto" }} onClick={() => setEditando(!editando)}>
+        <button className="btn btn-fantasma" data-tour="escolher-anamneses" aria-expanded={editando} style={{ marginLeft: "auto" }} onClick={() => setEditando(!editando)}>
           {editando ? "Fechar" : "Escolher anamneses"}
         </button>
       </div>
@@ -2464,7 +2466,7 @@ function PainelArquivos({
   return (
     <div className="painel">
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <h3 style={{ margin: 0 }}>Arquivos e exames</h3>
+        <h3 style={{ margin: 0 }} data-tour="painel-arquivos">Arquivos e exames</h3>
         <span className="subtitulo">JPG, PNG ou PDF · até 15 MB por arquivo</span>
         <label className="btn btn-primario" style={{ marginLeft: "auto", cursor: "pointer" }}>
           {enviando ? "Enviando…" : "Enviar arquivo"}
@@ -2565,7 +2567,7 @@ function PainelRelatorios({
 
   return (
     <div className="painel">
-      <h3>Relatórios de sessão</h3>
+      <h3 data-tour="painel-relatorios">Relatórios de sessão</h3>
       <div className="subtitulo">Registro descritivo do profissional, sessão a sessão.</div>
 
       <div className="form-linha" style={{ marginTop: 10 }}>

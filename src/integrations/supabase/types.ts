@@ -507,6 +507,7 @@ export type Database = {
           concluido_em: string | null
           etapa: number
           iniciado_em: string | null
+          manual_visto: boolean
           pulado_em: string | null
           status: string
           updated_at: string
@@ -516,6 +517,7 @@ export type Database = {
           concluido_em?: string | null
           etapa?: number
           iniciado_em?: string | null
+          manual_visto?: boolean
           pulado_em?: string | null
           status?: string
           updated_at?: string
@@ -525,6 +527,7 @@ export type Database = {
           concluido_em?: string | null
           etapa?: number
           iniciado_em?: string | null
+          manual_visto?: boolean
           pulado_em?: string | null
           status?: string
           updated_at?: string

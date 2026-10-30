@@ -446,7 +446,7 @@ function Financeiro() {
 
       {form && (
         <div className="modal-fundo" onClick={() => setForm(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal" data-tour="form-lancamento" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginTop: 0 }}>{form.id ? "Editar lançamento" : "Novo lançamento"}</h3>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10 }}>
               <label>
