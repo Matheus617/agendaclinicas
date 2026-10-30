@@ -1,4 +1,4 @@
-import type { Papel } from "./tour";
+import { TRILHAS, type Papel } from "./tour";
 
 export type Artigo = {
   id: string;
@@ -241,9 +241,9 @@ export const ARTIGOS: Artigo[] = [
       "Na Agenda, clique em Portfólio de clientes (ou Cadastros).",
       "Clique em ➕ Novo cliente.",
       "Digite nome e sobrenome.",
-      "Informe o telefone ou a data de nascimento (pelo menos um dos dois).",
+      "Informe o Telefone WhatsApp ou a Data de nascimento (pelo menos um dos dois).",
       "Se aparecer uma lista de cadastros parecidos, confira se não é a mesma pessoa.",
-      "Clique em salvar para concluir o cadastro.",
+      "Clique em Cadastrar cliente.",
     ],
     observacoes: [
       "O sistema compara nomes com grafias parecidas (ex.: Ana e Anna), telefone, nascimento e e-mail para evitar duplicados.",
@@ -263,8 +263,8 @@ export const ARTIGOS: Artigo[] = [
       "Clique em Portfólio de clientes.",
       "Na lista Clientes, busque e selecione o cliente.",
       "Veja o resumo financeiro, o plano de pagamento e o Histórico de visitas.",
-      "Em Editar cliente, altere os dados (telefone, nascimento, plano, sessões contratadas) e clique em Salvar cliente.",
-      "Para marcar um horário, clique em Nova visita para este cliente.",
+      "Clique em Editar cadastro, altere os dados (telefone, nascimento, plano, sessões contratadas) e clique em Salvar cliente.",
+      "Para marcar um horário, clique em Agendar visita.",
     ],
     palavras: ["histórico", "portfólio", "editar cliente", "alterar dados", "plano", "sessões"],
     etapaTour: "aba-clientes",
@@ -277,8 +277,8 @@ export const ARTIGOS: Artigo[] = [
     quando: "Na primeira consulta ou quando a ficha precisa ser atualizada.",
     passos: [
       "No Portfólio de clientes, selecione o cliente.",
-      "Em Editar cliente, use Escolher anamneses para vincular um ou mais modelos.",
-      "No quadro Anamnese, responda às perguntas.",
+      "No quadro Anamnese, clique em Escolher anamneses e marque um ou mais modelos.",
+      "Responda às perguntas.",
       "Clique em Salvar anamnese.",
     ],
     observacoes: ["Os modelos de anamnese são criados em Cadastros → Anamneses da clínica."],
@@ -480,6 +480,12 @@ export const ARTIGOS: Artigo[] = [
     papeis: ["master"],
   },
 ];
+
+/** Trilha guiada de cada artigo ("Mostrar na tela"). */
+export function trilhaDoArtigo(a: Artigo): string | null {
+  if (TRILHAS[a.id]) return a.id;
+  return a.etapaTour ? `passo:${a.etapaTour}` : null;
+}
 
 export function artigosPara(papel: Papel | undefined | null): Artigo[] {
   const p = papel ?? "unidade";
