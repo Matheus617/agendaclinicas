@@ -178,7 +178,7 @@ export const ARTIGOS: Artigo[] = [
       "Abra Nova visita e preencha cliente, especialista e horário.",
       "Em Agendamento automático, escolha Semanal, Quinzenal ou Mensal.",
       "Informe quantas sessões criar.",
-      "Se o pacote já foi pago, marque o pagamento: as sessões futuras ficam como pagas.",
+      "Se o pacote já foi pago, escolha \"Pacote quitado agora\": as sessões geradas já entram como pagas.",
       "Clique em Salvar visita.",
     ],
     observacoes: ["A última sessão do pacote recebe um destaque na agenda, lembrando de renovar."],
@@ -318,7 +318,7 @@ export const ARTIGOS: Artigo[] = [
     titulo: "Exportar o prontuário em PDF",
     descricao: "Gera um PDF com dados, anamnese e relatórios do cliente.",
     quando: "Para imprimir ou enviar o prontuário.",
-    passos: ["No Portfólio de clientes, selecione o cliente.", "Clique no botão de exportar PDF no topo do cadastro.", "O arquivo será baixado."],
+    passos: ["No Portfólio de clientes, selecione o cliente.", "Clique em Exportar PDF no topo do cadastro.", "O arquivo será baixado."],
     palavras: ["pdf", "imprimir", "prontuário", "exportar"],
   },
   {
@@ -329,7 +329,7 @@ export const ARTIGOS: Artigo[] = [
     quando: "Quando o cliente paga uma sessão.",
     passos: [
       "Abra a visita na Agenda (ou pelo Histórico do cliente).",
-      "Em Pagamento, marque como pago e escolha a forma de pagamento.",
+      "Em Pagamento, marque como pago e escolha a forma de pagamento (no Histórico do cliente também há um botão para marcar como pago).",
       "Clique em Salvar visita.",
     ],
     observacoes: ["O valor em aberto do cliente aparece no Portfólio de clientes."],
