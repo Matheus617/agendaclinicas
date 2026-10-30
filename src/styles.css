@@ -496,3 +496,6 @@ button.fonte-item { font: inherit; color: inherit; }
 .ajuda-prob summary { cursor: pointer; font-weight: 600; }
 .ajuda-prob p { margin: 6px 0 0; color: var(--texto-fraco); }
 @media (max-width: 760px) { .ajuda-grade { grid-template-columns: 1fr; } .ajuda-cats { flex-direction: row; overflow-x: auto; } .ajuda-cat { white-space: nowrap; } }
+.ajuda-artigo h2 { font-size: 22px; font-weight: 800; }
+.ajuda-artigo h4 { font-size: 15px; font-weight: 700; }
+.tour-cartao h3 { font-weight: 800; }
