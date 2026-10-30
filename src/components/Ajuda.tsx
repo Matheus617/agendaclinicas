@@ -297,7 +297,9 @@ function Passeio({
   const avancar = useCallback(() => {
     if (ocupado) return;
     const alvo = etapa.clicar ? achar(etapa.clicar) : null;
-    if (!alvo) return onProximo();
+    const jaAberto =
+      (etapa.naoClicarSe && achar(etapa.naoClicarSe)) || alvo?.getAttribute("aria-expanded") === "true";
+    if (!alvo || jaAberto) return onProximo();
     setOcupado(true);
     pulsar(alvo);
     setTimeout(() => {

@@ -499,3 +499,11 @@ button.fonte-item { font: inherit; color: inherit; }
 .ajuda-artigo h2 { font-size: 22px; font-weight: 800; }
 .ajuda-artigo h4 { font-size: 15px; font-weight: 700; }
 .tour-cartao h3 { font-weight: 800; }
+.tour-foco { pointer-events: none; }
+.tour-conteudo { animation: tourIn .35s cubic-bezier(.2,.8,.2,1); }
+.tour-cartao { animation: tourIn .35s cubic-bezier(.2,.8,.2,1); transition: top .45s cubic-bezier(.2,.8,.2,1), left .45s cubic-bezier(.2,.8,.2,1), right .45s, bottom .45s; }
+.tour-transicao { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--card); color: var(--texto); border: 1px solid var(--borda); border-radius: 999px; padding: 12px 20px; font-weight: 700; display: flex; gap: 10px; align-items: center; box-shadow: var(--sombra); animation: tourIn .3s ease; pointer-events: auto; }
+.tour-spinner { width: 16px; height: 16px; border-radius: 999px; border: 2px solid var(--borda); border-top-color: var(--acento); animation: tourGira .7s linear infinite; }
+@keyframes tourGira { to { transform: rotate(360deg); } }
+.tour-clique { animation: tourClique .6s ease; }
+@keyframes tourClique { 0% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in oklab, var(--acento) 60%, transparent); } 40% { transform: scale(.94); } 100% { transform: scale(1); box-shadow: 0 0 0 14px transparent; } }

@@ -14,6 +14,7 @@ export type EtapaTour = {
   artigo?: string; // id do artigo no manual ("Saiba mais")
   papeis?: Papel[]; // ausente = todos
   clicar?: string; // ao avançar, clica neste data-tour (demonstra a ação)
+  naoClicarSe?: string; // não clica se este data-tour já estiver na tela
   ausente?: string; // texto exibido se o elemento não estiver na tela
   pai?: boolean; // destacar o bloco que contém o alvo
 };
@@ -205,7 +206,7 @@ export const TRILHAS: Record<string, { titulo: string; etapas: EtapaTour[] }> = 
     titulo: "Cadastrar um novo cliente",
     etapas: [
       { id: "c1", rota: "/agenda", aba: "clientes", alvo: "aba-clientes", titulo: "1. Abra o Portfólio de clientes", texto: "Os clientes ficam na área Portfólio de clientes. Já abrimos ela para você." },
-      { id: "c2", rota: "/agenda", aba: "clientes", alvo: "novo-cliente", titulo: "2. Clique em Novo cliente", texto: "Este botão abre o formulário de cadastro. Vamos clicar nele.", clicar: "novo-cliente" },
+      { id: "c2", rota: "/agenda", aba: "clientes", alvo: "novo-cliente", titulo: "2. Clique em Novo cliente", texto: "Este botão abre o formulário de cadastro. Vamos clicar nele.", clicar: "novo-cliente", naoClicarSe: "novo-cliente-dados" },
       { id: "c3", rota: "/agenda", aba: "clientes", alvo: "novo-cliente-dados", titulo: "3. Preencha os dados", texto: "Digite nome e sobrenome e informe o telefone (WhatsApp) ou a data de nascimento — pelo menos um dos dois.", ausente: "Clique em ➕ Novo cliente para abrir o formulário." },
       { id: "c4", rota: "/agenda", aba: "clientes", alvo: "novo-cliente-salvar", titulo: "4. Cadastrar cliente", texto: "Clique em Cadastrar cliente. Se o sistema mostrar cadastros parecidos (ex.: Ana e Anna), confira se não é a mesma pessoa antes de confirmar.", ausente: "Clique em ➕ Novo cliente para abrir o formulário." },
     ],
@@ -253,7 +254,7 @@ export const TRILHAS: Record<string, { titulo: string; etapas: EtapaTour[] }> = 
   "agenda-nova-visita": {
     titulo: "Agendar uma visita",
     etapas: [
-      { id: "v1", rota: "/agenda", aba: "agenda", alvo: "nova-visita", titulo: "1. Clique em Nova visita", texto: "Este botão abre a janela de agendamento. Vamos abri-la.", clicar: "nova-visita" },
+      { id: "v1", rota: "/agenda", aba: "agenda", alvo: "nova-visita", titulo: "1. Clique em Nova visita", texto: "Este botão abre a janela de agendamento. Vamos abri-la.", clicar: "nova-visita", naoClicarSe: "modal-visita" },
       { id: "v2", rota: "/agenda", aba: "agenda", alvo: "modal-visita", titulo: "2. Preencha o agendamento", texto: "Busque o cliente digitando o nome, escolha especialidade, especialista e sala, a data e o horário de início (o fim vem com 1 hora a mais) e o serviço.", ausente: "Clique em Nova visita para abrir a janela." },
       { id: "v3", rota: "/agenda", aba: "agenda", alvo: "salvar-visita", titulo: "3. Salvar visita", texto: "Confira e clique em Salvar visita. Se o horário estiver ocupado, o sistema avisa o conflito.", ausente: "Clique em Nova visita para abrir a janela." },
     ],
@@ -261,7 +262,7 @@ export const TRILHAS: Record<string, { titulo: string; etapas: EtapaTour[] }> = 
   "financeiro-recorrencia": {
     titulo: "Conta recorrente",
     etapas: [
-      { id: "fr1", rota: "/financeiro", alvo: "novo-lancamento", titulo: "1. Novo lançamento", texto: "Clique em Novo lançamento. Vamos abrir para você.", clicar: "novo-lancamento" },
+      { id: "fr1", rota: "/financeiro", alvo: "novo-lancamento", titulo: "1. Novo lançamento", texto: "Clique em Novo lançamento. Vamos abrir para você.", clicar: "novo-lancamento", naoClicarSe: "form-lancamento" },
       { id: "fr2", rota: "/financeiro", alvo: "form-lancamento", titulo: "2. Preencha e escolha Repetir", texto: "Preencha tipo, descrição, valor e vencimento. Em Repetir, escolha Todo mês, A cada 15 dias ou Toda semana e informe Quantas vezes. Depois clique em Salvar.", ausente: "Clique em Novo lançamento para abrir o formulário." },
     ],
   },

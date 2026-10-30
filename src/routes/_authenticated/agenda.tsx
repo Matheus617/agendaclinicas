@@ -2328,7 +2328,7 @@ function PainelAnamnese({
             ? `${porModelo.map((m) => m.nome).join(", ")} · ${preenchidas} de ${perguntas.length} respondidas`
             : "nenhuma anamnese aplicada a este cliente"}
         </span>
-        <button className="btn btn-fantasma" data-tour="escolher-anamneses" style={{ marginLeft: "auto" }} onClick={() => setEditando(!editando)}>
+        <button className="btn btn-fantasma" data-tour="escolher-anamneses" aria-expanded={editando} style={{ marginLeft: "auto" }} onClick={() => setEditando(!editando)}>
           {editando ? "Fechar" : "Escolher anamneses"}
         </button>
       </div>
