@@ -1,0 +1,1 @@
+ALTER TABLE public.onboarding_progresso ADD COLUMN manual_visto boolean NOT NULL DEFAULT false;

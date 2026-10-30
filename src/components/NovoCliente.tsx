@@ -152,14 +152,14 @@ export function NovoCliente({
 
   if (!aberto)
     return (
-      <button className="btn btn-primario" onClick={() => setAberto(true)}>
+      <button className="btn btn-primario" data-tour="novo-cliente" onClick={() => setAberto(true)}>
         ➕ {titulo}
       </button>
     );
 
   return (
     <div style={{ marginTop: 10, minWidth: 0 }}>
-      <div className="form-cliente">
+      <div className="form-cliente" data-tour="novo-cliente-dados">
         <div className="campo">
           <label>Nome completo</label>
           <input
@@ -244,7 +244,7 @@ export function NovoCliente({
 
       <div className="acoes-cliente">
         <button className="btn btn-fantasma" onClick={() => { setAberto(false); limpar(); }}>Cancelar</button>
-        <button className="btn btn-primario" disabled={salvando} onClick={() => void salvar()}>
+        <button className="btn btn-primario" data-tour="novo-cliente-salvar" disabled={salvando} onClick={() => void salvar()}>
           {salvando ? "Salvando…" : "Cadastrar cliente"}
         </button>
       </div>
